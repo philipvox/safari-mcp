@@ -19,6 +19,7 @@ function help() {
 
 Usage
   safari-mcp chat                      Open a chat with Claude in Safari, beside the window it drives
+  safari-mcp chat --profile <name>     The same, with its own Claude sign-in
   safari-mcp serve                     Start the MCP server on stdio (what Claude Code runs)
   safari-mcp install [--scope user]    Register the server with Claude Code
   safari-mcp doctor                    Check Safari settings and macOS permissions
@@ -191,7 +192,7 @@ export async function main(argv) {
   }
   if (cmd === 'chat') {
     const flag = (name) => { const i = rest.indexOf(name); return i >= 0 ? rest[i + 1] : undefined; };
-    const chat = await startChat({ port: Number(flag('--port')) || 0, open: !rest.includes('--no-open'), model: flag('--model') });
+    const chat = await startChat({ port: Number(flag('--port')) || 0, open: !rest.includes('--no-open'), model: flag('--model'), profile: flag('--profile') || undefined });
     console.log(`Chat is running at ${chat.url}`);
     console.log(rest.includes('--no-open') ? 'Open that address in Safari.' : 'It opened in a Safari window. Leave this command running; press Ctrl-C to quit.');
     const quit = () => chat.close().then(() => process.exit(0));

@@ -11,7 +11,7 @@ import { agentLoop } from '../src/agent.js';
 import { explain } from '../src/osa.js';
 import { RUNTIME_SOURCE } from '../src/runtime.js';
 import { planReveal } from '../src/safari.js';
-import { mapClaudeEvent, describeTool, startChat } from '../src/chat.js';
+import { mapClaudeEvent, describeTool, startChat, profileDir } from '../src/chat.js';
 
 const AsyncFunction = (async () => {}).constructor;
 const evalRepl = (code) => new AsyncFunction(replBody(code))();
@@ -296,4 +296,9 @@ test('chat server only answers this machine with the right token', { skip: proce
   } finally {
     await chat.close();
   }
+});
+
+test('chat: profile names are limited to simple words', () => {
+  assert.match(profileDir('work-2'), /safari-mcp\/profiles\/work-2$/);
+  for (const bad of ['', '../x', "a'b", 'a b', '-x', 'a/b']) assert.throws(() => profileDir(bad));
 });

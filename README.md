@@ -57,6 +57,7 @@ The chat runs on your Claude account through Claude Code:
 - If Claude Code is signed in, the chat shows your plan and is ready to use.
 - If it is not, the page shows a "Sign in" button. It starts Claude Code's own sign-in (`claude auth login`) in a Terminal window, which opens the normal Claude sign-in page. The chat continues by itself once you finish.
 - To bill an API key instead, set `ANTHROPIC_API_KEY` before starting the chat.
+- To give the chat its own sign-in, separate from the one Claude Code uses, start it with `--profile <name>`. A new profile starts signed out, so this is also how to use a second Claude account or to try the sign-in flow without signing out of Claude Code. Profiles are kept in `~/Library/Application Support/safari-mcp/profiles`.
 
 A separate tool like this one cannot sign in to claude.ai directly, the way Anthropic's own extension does. Going through Claude Code is the supported way to use a subscription, and it means this project never sees or stores your credentials.
 

@@ -117,10 +117,10 @@ export function mapClaudeEvent(m, state) {
   return out;
 }
 
-function claudeStatus() {
+function claudeStatus(env) {
   return new Promise((resolve) => {
-    execFile('claude', ['auth', 'status'], { timeout: 15000, encoding: 'utf8' }, (err, stdout) => {
-      const viaKey = !!process.env.ANTHROPIC_API_KEY;
+    execFile('claude', ['auth', 'status'], { timeout: 15000, encoding: 'utf8', env }, (err, stdout) => {
+      const viaKey = !!env.ANTHROPIC_API_KEY;
       if (err && err.code === 'ENOENT') return resolve({ installed: false, signedIn: false, viaKey });
       let j = {};
       try { j = JSON.parse(stdout); } catch {}
@@ -178,15 +178,25 @@ on run argv
   end tell
 end run`;
 
-export async function startChat({ port = 0, open = true, model } = {}) {
+// A profile name may only be a simple word, because it becomes a folder name and part of a shell command.
+export function profileDir(name) {
+  if (!/^[A-Za-z0-9][A-Za-z0-9_-]{0,39}$/.test(String(name))) throw new Error('A profile name can use letters, digits, - and _ (up to 40 characters).');
+  return join(homedir(), 'Library', 'Application Support', 'safari-mcp', 'profiles', String(name));
+}
+
+// `profile` gives the chat its own Claude Code sign-in, separate from the one Claude Code itself uses.
+export async function startChat({ port = 0, open = true, model, profile } = {}) {
   const token = randomBytes(16).toString('hex');
   const chatId = randomBytes(4).toString('hex');
   const workdir = join(homedir(), 'Library', 'Caches', 'safari-mcp', 'chat-work');
   mkdirSync(workdir, { recursive: true });
   const [sw, sh] = await screenWidth();
   const chatWidth = Math.min(440, Math.round(sw * 0.34));
+  const configDir = profile ? profileDir(profile) : null;
+  if (configDir) mkdirSync(configDir, { recursive: true, mode: 0o700 });
   const env = {
     ...process.env,
+    ...(configDir ? { CLAUDE_CONFIG_DIR: configDir } : {}),
     // Put the browsing window to the right of the chat, and keep the chat in front of it.
     SAFARI_MCP_WINDOW_POS: `${chatWidth},30`,
     SAFARI_MCP_WINDOW_SIZE: process.env.SAFARI_MCP_WINDOW_SIZE || `${Math.max(700, Math.min(1280, sw - chatWidth))}x${Math.max(500, Math.min(900, sh - 10))}`
@@ -270,7 +280,7 @@ export async function startChat({ port = 0, open = true, model } = {}) {
         });
         return res.end(readFileSync(PAGE, 'utf8'));
       }
-      if (req.method === 'GET' && url.pathname === '/api/status') return json(res, 200, { ...(await claudeStatus()), busy });
+      if (req.method === 'GET' && url.pathname === '/api/status') return json(res, 200, { ...(await claudeStatus(env)), profile: profile || '', busy });
       if (req.method === 'GET' && url.pathname === '/api/events') {
         res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store', connection: 'keep-alive' });
         res.write(`data: ${JSON.stringify({ type: 'replay', events: backlog, busy })}\n\n`);
@@ -300,7 +310,9 @@ export async function startChat({ port = 0, open = true, model } = {}) {
       }
       if (url.pathname === '/api/login') {
         // Claude Code's own sign-in, in a Terminal window so the user can follow its prompts.
-        await osa('tell application "Terminal"\nactivate\ndo script "claude auth login"\nend tell');
+        // profileDir() allows no quotes or spaces in the name, and the home folder is quoted for the shell.
+        const cmd = configDir ? `CLAUDE_CONFIG_DIR='${configDir.replace(/'/g, `'\\''`)}' claude auth login` : 'claude auth login';
+        await osa('on run argv\ntell application "Terminal"\nactivate\ndo script (item 1 of argv)\nend tell\nend run', [cmd]);
         return json(res, 200, { ok: true });
       }
       return json(res, 404, { error: 'not found' });

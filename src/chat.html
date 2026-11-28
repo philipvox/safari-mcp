@@ -5,49 +5,63 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Claude in Safari</title>
 <style>
+  /* Colours and type follow Claude's own apps: warm paper ground, clay accent, serif replies. */
   :root {
     color-scheme: light dark;
-    --bg: #ffffff; --text: #1d1d1f; --muted: #6e6e73; --line: #d2d2d7; --field: #f5f5f7;
-    --accent: #0071e3; --accent-text: #ffffff; --mine: #e9f2fd; --error: #c9252d;
+    --bg: #faf9f5; --text: #141413; --muted: #6b6a63; --line: #1f1e1d26; --field: #ffffff; --soft: #f0eee6;
+    --accent: #c96442; --accent-hover: #b5573a; --accent-text: #ffffff; --link: #a8502f; --error: #b53333;
+    --shadow: 0 4px 20px #0000000a;
+    --serif: ui-serif, "New York", "Iowan Old Style", Georgia, serif;
+    --sans: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
   }
   @media (prefers-color-scheme: dark) {
-    :root { --bg: #1c1c1e; --text: #f5f5f7; --muted: #a1a1a6; --line: #3a3a3c; --field: #2c2c2e; --accent: #2997ff; --accent-text: #00122b; --mine: #17324f; --error: #ff6961; }
+    :root { --bg: #262624; --text: #faf9f5; --muted: #b0aea5; --line: #dedcd126; --field: #30302e; --soft: #141413; --accent: #d97757; --accent-hover: #e08a6d; --accent-text: #1f1e1d; --link: #e39a80; --error: #f08b80; --shadow: 0 4px 20px #00000033; }
   }
   * { box-sizing: border-box; }
   html, body { height: 100%; margin: 0; }
-  body { display: flex; flex-direction: column; background: var(--bg); color: var(--text); font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif; }
-  header { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
-  header h1 { font-size: 15px; font-weight: 600; margin: 0; flex: 1; }
+  body { display: flex; flex-direction: column; background: var(--bg); color: var(--text); font: 15px/1.5 var(--sans); }
+  header { display: flex; align-items: center; gap: 12px; padding: 10px 16px; }
+  header h1 { font: 500 17px/1.2 var(--serif); margin: 0; flex: 1; }
   #account { font-size: 12px; color: var(--muted); text-align: right; }
-  button { font: inherit; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--text); padding: 6px 12px; cursor: pointer; }
-  button:hover { background: var(--field); }
-  button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: 600; }
-  button.primary:hover { filter: brightness(1.08); background: var(--accent); }
+  button { font: inherit; font-size: 14px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--text); padding: 5px 11px; cursor: pointer; }
+  button:hover { background: var(--soft); }
+  button.primary { background: var(--accent); border-color: transparent; color: var(--accent-text); font-weight: 500; padding: 8px 18px; border-radius: 10px; }
+  button.primary:hover { background: var(--accent-hover); }
+  button.round { width: 32px; height: 32px; padding: 0; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; }
+  button.round svg { width: 16px; height: 16px; }
   button:disabled { opacity: 0.45; cursor: default; }
-  button:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  #log { flex: 1; overflow-y: auto; padding: 20px 16px 8px; }
-  .msg { margin: 0 0 16px; overflow-wrap: anywhere; }
-  .msg.user { background: var(--mine); border-radius: 14px; padding: 9px 13px; margin-left: 48px; white-space: pre-wrap; }
-  .msg.claude p { margin: 0 0 10px; }
+  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  #log { flex: 1; overflow-y: auto; padding: 16px 20px 8px; display: flex; flex-direction: column; }
+  .msg { margin: 0 0 18px; overflow-wrap: anywhere; }
+  .msg.user { background: var(--soft); border-radius: 12px; padding: 9px 14px; align-self: flex-end; max-width: 85%; white-space: pre-wrap; }
+  .msg.claude { font: 16px/1.6 var(--serif); }
+  .msg.claude p { margin: 0 0 12px; }
   .msg.claude p:last-child { margin-bottom: 0; }
-  .msg.claude ul, .msg.claude ol { margin: 0 0 10px; padding-left: 22px; }
-  .msg.claude code { font: 13px ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--field); border-radius: 4px; padding: 1px 4px; }
-  .msg.claude pre { background: var(--field); border-radius: 8px; padding: 10px 12px; overflow-x: auto; margin: 0 0 10px; }
+  .msg.claude ul, .msg.claude ol { margin: 0 0 12px; padding-left: 24px; }
+  .msg.claude li { margin-bottom: 4px; }
+  .msg.claude code { font: 13px ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--soft); border-radius: 4px; padding: 1px 5px; }
+  .msg.claude pre { background: var(--soft); border-radius: 8px; padding: 10px 12px; overflow-x: auto; margin: 0 0 12px; }
   .msg.claude pre code { background: none; padding: 0; }
-  .msg.claude a { color: var(--accent); }
-  .msg.claude h3 { font-size: 15px; margin: 14px 0 6px; }
-  .step { font-size: 13px; color: var(--muted); margin: 0 0 6px; }
+  .msg.claude a { color: var(--link); }
+  .msg.claude h3 { font: 600 17px/1.3 var(--serif); margin: 16px 0 6px; }
+  .step { font-size: 13px; color: var(--muted); margin: 0 0 5px; }
   .step.running::after { content: " …"; }
   .step.failed { color: var(--error); }
-  .steps { margin: 0 0 12px; }
+  .steps { margin: 0 0 14px; }
   .note { font-size: 13px; color: var(--muted); margin: 0 0 16px; }
   .note.error { color: var(--error); }
-  #empty, #gate { margin: auto; max-width: 320px; text-align: center; padding: 24px 16px; }
-  #empty h2, #gate h2 { font-size: 20px; font-weight: 600; margin: 0 0 8px; }
-  #empty p, #gate p { color: var(--muted); margin: 0 0 16px; }
-  #gate .small { font-size: 13px; margin-top: 16px; }
-  form { display: flex; gap: 8px; align-items: flex-end; padding: 12px 16px 16px; border-top: 1px solid var(--line); }
-  textarea { flex: 1; resize: none; font: inherit; color: inherit; background: var(--field); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; max-height: 160px; min-height: 40px; }
+  #empty, #gate { margin: auto; max-width: 340px; text-align: center; padding: 24px 16px; }
+  #empty h2, #gate h2 { font: 400 28px/1.2 var(--serif); margin: 0 0 12px; }
+  #empty p, #gate p { color: var(--muted); margin: 0 0 20px; }
+  #gate .small { font-size: 13px; margin-top: 20px; }
+  form { margin: 4px 16px 16px; padding: 12px 12px 10px 14px; background: var(--field); border: 1px solid var(--line); border-radius: 20px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 6px; }
+  form:focus-within { border-color: #1f1e1d40; }
+  @media (prefers-color-scheme: dark) { form:focus-within { border-color: #dedcd150; } }
+  textarea { width: 100%; resize: none; font: inherit; font-size: 16px; color: inherit; background: transparent; border: 0; outline: 0; padding: 2px 0; max-height: 160px; min-height: 28px; }
+  textarea::placeholder { color: var(--muted); }
+  .bar { display: flex; justify-content: flex-end; }
+  #send { background: var(--accent); border-color: transparent; color: var(--accent-text); }
+  #send:hover { background: var(--accent-hover); }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -73,9 +87,15 @@
 </div>
 
 <form id="form" hidden>
-  <textarea id="input" rows="1" placeholder="Message Claude" aria-label="Message"></textarea>
-  <button id="send" class="primary" type="submit">Send</button>
-  <button id="stop" type="button" hidden>Stop</button>
+  <textarea id="input" rows="1" placeholder="How can I help you today?" aria-label="Message"></textarea>
+  <div class="bar">
+    <button id="send" class="round" type="submit" aria-label="Send message" title="Send">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5"/></svg>
+    </button>
+    <button id="stop" class="round" type="button" aria-label="Stop" title="Stop" hidden>
+      <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="4" y="4" width="8" height="8" rx="1.5"/></svg>
+    </button>
+  </div>
 </form>
 
 <script>
@@ -199,6 +219,7 @@
       bits.push(s.method || 'Signed in');
       if (s.plan) bits.push(s.plan.charAt(0).toUpperCase() + s.plan.slice(1) + ' plan');
     }
+    if (s.profile) bits.push('profile ' + s.profile);
     $('account').textContent = bits.join(', ');
     $('account').title = s.account || '';
     return s.signedIn && s.installed;
@@ -218,7 +239,7 @@
     }).catch(function (e) { $('gate-text').textContent = e.message; });
   });
 
-  function grow() { input.style.height = 'auto'; input.style.height = Math.min(160, input.scrollHeight + 2) + 'px'; }
+  function grow() { input.style.height = 'auto'; input.style.height = Math.min(160, input.scrollHeight) + 'px'; }
   input.addEventListener('input', grow);
   input.addEventListener('keydown', function (e) {
     if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('form').requestSubmit(); }
