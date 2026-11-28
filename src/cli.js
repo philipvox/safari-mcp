@@ -192,7 +192,9 @@ export async function main(argv) {
   }
   if (cmd === 'chat') {
     const flag = (name) => { const i = rest.indexOf(name); return i >= 0 ? rest[i + 1] : undefined; };
-    const chat = await startChat({ port: Number(flag('--port')) || 0, open: !rest.includes('--no-open'), model: flag('--model'), profile: flag('--profile') || undefined });
+    const chat = await startChat({ port: Number(flag('--port')) || 0, open: !rest.includes('--no-open'), model: flag('--model'), profile: flag('--profile') || undefined, app: rest.includes('--app') });
+    // A host app closes our stdin when it quits, so this process never outlives it.
+    if (rest.includes('--app')) { process.stdin.resume(); process.stdin.on('end', () => chat.close().then(() => process.exit(0))); }
     console.log(`Chat is running at ${chat.url}`);
     console.log(rest.includes('--no-open') ? 'Open that address in Safari.' : 'It opened in a Safari window. Leave this command running; press Ctrl-C to quit.');
     const quit = () => chat.close().then(() => process.exit(0));

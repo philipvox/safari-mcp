@@ -8,6 +8,20 @@ There is no browser extension to install and nothing to sign. It talks to Safari
 
 This is an independent project. It is not made or endorsed by Anthropic or Apple.
 
+## The Mac app
+
+If you do not use a terminal, download **Errand** from the [releases page](https://github.com/philipvox/safari-mcp/releases), unzip it, and drag it to your Applications folder. It is the same chat as below in its own window, with everything it needs inside. It runs on Macs with Apple silicon and macOS 13 or newer.
+
+The first time you open it, it walks you through three things:
+
+1. Installing Claude Code, the free program from Anthropic that the chat talks to Claude through. One button, no password.
+2. Signing in to Claude in your browser, or pasting an Anthropic API key. A key is kept in your Mac's keychain.
+3. Letting the app control Safari: a macOS permission prompt, and one Safari setting that the app shows you how to switch on.
+
+After that, type what you want done. Safari opens beside the app and Claude works in it.
+
+To build the app yourself, run `app/build.sh`. It needs the Xcode command line tools and an official Node build.
+
 ## Requirements
 
 - macOS with Safari
@@ -206,6 +220,7 @@ How the pieces fit:
 - `src/mcp.js`: the MCP server (JSON-RPC over stdio)
 - `src/cli.js`, `src/agent.js`: the command line and the `run` command
 - `src/chat.js`, `src/chat.html`: the chat server and page
+- `app/`: the Mac app, a small Swift window around the chat page, with Node and this engine inside
 - `src/png.js`, `src/gif.js`: image decoding, scaling and GIF encoding without native modules
 
 ## Licence

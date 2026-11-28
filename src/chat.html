@@ -21,7 +21,7 @@
   html, body { height: 100%; margin: 0; }
   body { display: flex; flex-direction: column; background: var(--bg); color: var(--text); font: 15px/1.5 var(--sans); }
   header { display: flex; align-items: center; gap: 12px; padding: 10px 16px; }
-  header h1 { font: 500 17px/1.2 var(--serif); margin: 0; flex: 1; }
+  header h1 { font: 500 17px/1.2 var(--serif); margin: 0; flex: 1; white-space: nowrap; }
   #account { font-size: 12px; color: var(--muted); text-align: right; }
   button { font: inherit; font-size: 14px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--text); padding: 5px 11px; cursor: pointer; }
   button:hover { background: var(--soft); }
@@ -53,6 +53,11 @@
   #empty, #gate { margin: auto; max-width: 340px; text-align: center; padding: 24px 16px; }
   #empty h2, #gate h2 { font: 400 28px/1.2 var(--serif); margin: 0 0 12px; }
   #empty p, #gate p { color: var(--muted); margin: 0 0 20px; }
+  #gate ol { text-align: left; color: var(--muted); margin: 0 0 20px; padding-left: 22px; }
+  #gate li { margin-bottom: 8px; }
+  #keybox { display: flex; gap: 8px; margin-top: 20px; }
+  #key { flex: 1; min-width: 0; font: inherit; color: inherit; background: var(--field); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; }
+  #key:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
   #gate .small { font-size: 13px; margin-top: 20px; }
   form { margin: 4px 16px 16px; padding: 12px 12px 10px 14px; background: var(--field); border: 1px solid var(--line); border-radius: 20px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 6px; }
   form:focus-within { border-color: #1f1e1d40; }
@@ -67,16 +72,22 @@
 </head>
 <body>
 <header>
-  <h1>Claude in Safari</h1>
+  <h1 id="title">Claude in Safari</h1>
   <div id="account"></div>
   <button id="new" type="button" title="Start a new conversation">New chat</button>
 </header>
 
 <div id="gate" hidden>
-  <h2 id="gate-title">Sign in to Claude</h2>
-  <p id="gate-text">This chat runs on your Claude account through Claude Code. Signing in opens the Claude sign-in page.</p>
-  <button id="signin" class="primary" type="button">Sign in</button>
-  <p class="small" id="gate-small">Using an API key instead? Quit this chat, set ANTHROPIC_API_KEY, and start it again.</p>
+  <h2 id="gate-title"></h2>
+  <p id="gate-text"></p>
+  <ol id="gate-steps" hidden></ol>
+  <button id="signin" class="primary" type="button"></button>
+  <p class="small" id="gate-small" hidden></p>
+  <p class="small" id="gate-alt-row" hidden><button id="gate-alt" type="button"></button></p>
+  <div id="keybox" hidden>
+    <input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="Anthropic API key" aria-label="Anthropic API key">
+    <button id="savekey" type="button">Save key</button>
+  </div>
 </div>
 
 <div id="log" hidden>
@@ -202,42 +213,109 @@
     current = null; steps = null; text = ''; stepEls = {};
   }
 
-  function showStatus(s) {
-    var gate = $('gate');
-    if (!s.installed) {
-      $('gate-title').textContent = 'Claude Code is needed';
-      $('gate-text').textContent = 'This chat uses Claude Code for your Claude account. Install it from claude.com/claude-code, then reload this page.';
-      $('signin').hidden = true;
-      $('gate-small').hidden = true;
+  // ----- setup: install Claude Code, sign in, and (in the app) check Safari -----
+  var bridge = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.app;
+  var gateKey = '', gateMode = '', gateCode = '', polling = null, inFlight = false, pressed = false;
+  function poll(ms) { if (polling) clearInterval(polling); polling = setInterval(checkStatus, ms); }
+  function gate(mode, s, check) {
+    var key = [mode, s.installing, s.installError, check && check.code, pressed].join('|');
+    $('gate').hidden = false; log.hidden = true; $('form').hidden = true; $('new').hidden = true;
+    $('account').textContent = s.profile ? 'profile ' + s.profile : '';
+    if (key === gateKey) return;
+    gateKey = key; gateMode = mode; gateCode = (check && check.code) || '';
+    var o = { title: '', text: '', steps: [], button: '', disabled: false, small: '', alt: '' };
+    if (mode === 'install' && s.app) {
+      o.title = 'Install Claude Code';
+      o.text = s.installing ? 'Installing Claude Code. This takes about a minute.'
+        : s.installError ? 'The install did not finish: ' + s.installError
+        : 'This app talks to Claude through Claude Code, a free program from Anthropic. It installs into your home folder and needs no password.';
+      o.button = s.installing ? 'Installing' : s.installError ? 'Try again' : 'Install';
+      o.disabled = !!s.installing;
+    } else if (mode === 'install') {
+      o.title = 'Claude Code is needed';
+      o.text = 'This chat uses Claude Code for your Claude account. Install it from claude.com/claude-code, then reload this page.';
+    } else if (mode === 'signin') {
+      o.title = 'Sign in to Claude';
+      o.text = pressed ? (s.app ? 'Finish signing in in your browser. This window will continue on its own.' : 'Finish signing in in the Terminal window that just opened. This page will continue on its own.')
+        : 'This chat runs on your Claude account through Claude Code. Signing in opens the Claude sign-in page.';
+      o.button = pressed ? 'Open the sign-in page again' : 'Sign in';
+      if (s.app && bridge) o.alt = 'Use an API key instead';
+      else o.small = 'Using an API key instead? Quit this chat, set ANTHROPIC_API_KEY, and start it again.';
+    } else if (mode === 'safari' && gateCode === 'NOT_AUTHORIZED') {
+      o.title = 'Allow control of Safari';
+      o.text = 'macOS asks whether this app may control Safari. If you chose "Don\'t Allow", open System Settings, go to Privacy & Security, then Automation, and switch on Safari for this app.';
+      o.button = 'Open System Settings';
+    } else if (mode === 'safari' && gateCode === 'JS_DISABLED') {
+      o.title = 'One Safari setting';
+      o.text = 'Safari needs permission to let this app read and click pages. You only do this once.';
+      o.steps = ['In Safari, open the Safari menu and choose Settings.', 'Click Advanced and tick "Show features for web developers".', 'Click the Developer tab that appears and tick "Allow JavaScript from Apple Events".'];
+      o.button = 'Open Safari';
+    } else {
+      o.title = 'Safari did not answer';
+      o.text = (check && check.message) || 'Something went wrong while checking Safari.';
+      o.button = 'Check again';
     }
-    gate.hidden = s.signedIn && s.installed;
-    log.hidden = !gate.hidden;
-    $('form').hidden = !gate.hidden;
-    $('new').hidden = !gate.hidden;
-    var bits = [];
-    if (s.signedIn) {
-      bits.push(s.method || 'Signed in');
-      if (s.plan) bits.push(s.plan.charAt(0).toUpperCase() + s.plan.slice(1) + ' plan');
-    }
+    $('gate-title').textContent = o.title;
+    $('gate-text').textContent = o.text;
+    var ol = $('gate-steps');
+    ol.textContent = '';
+    o.steps.forEach(function (t) { ol.appendChild(el('li', '', t)); });
+    ol.hidden = !o.steps.length;
+    $('signin').textContent = o.button; $('signin').hidden = !o.button; $('signin').disabled = o.disabled;
+    $('gate-small').textContent = o.small; $('gate-small').hidden = !o.small;
+    $('gate-alt').textContent = o.alt; $('gate-alt-row').hidden = !o.alt;
+    if (mode !== 'signin') $('keybox').hidden = true;
+  }
+  function ready(s) {
+    if (polling) { clearInterval(polling); polling = null; }
+    var was = !$('gate').hidden;
+    $('gate').hidden = true; log.hidden = false; $('form').hidden = false; $('new').hidden = false;
+    gateKey = ''; pressed = false;
+    var bits = [s.method || 'Signed in'];
+    if (s.plan) bits.push(s.plan.charAt(0).toUpperCase() + s.plan.slice(1) + ' plan');
     if (s.profile) bits.push('profile ' + s.profile);
     $('account').textContent = bits.join(', ');
     $('account').title = s.account || '';
-    return s.signedIn && s.installed;
+    if (was) input.focus();
+    return true;
   }
-  var waiting = null;
   function checkStatus() {
+    if (inFlight) return Promise.resolve(false);
+    inFlight = true;
     return api('/api/status').then(function (s) {
-      var ready = showStatus(s);
-      if (ready && waiting) { clearInterval(waiting); waiting = null; input.focus(); }
-      return ready;
-    });
+      if (s.app) { document.querySelector('header h1').textContent = 'Errand'; document.title = 'Errand'; }
+      if (!s.installed) { gate('install', s); if (s.installing && !polling) poll(2000); return false; }
+      if (!s.signedIn) { if (gateMode === 'install') pressed = false; gate('signin', s); return false; }
+      if (s.app && !s.safariOk) {
+        return api('/api/safari-check', {}).then(function (c) {
+          if (c.ok) return ready(s);
+          gate('safari', s, c);
+          if (!polling) poll(3000);
+          return false;
+        });
+      }
+      return ready(s);
+    }).catch(function () { return false; }).then(function (r) { inFlight = false; return r; });
   }
   $('signin').addEventListener('click', function () {
-    api('/api/login', {}).then(function () {
-      $('gate-text').textContent = 'Finish signing in in the Terminal window that just opened. This page will continue on its own.';
-      if (!waiting) waiting = setInterval(checkStatus, 2500);
-    }).catch(function (e) { $('gate-text').textContent = e.message; });
+    var fail = function (e) { $('gate-text').textContent = e.message; };
+    if (gateMode === 'install') api('/api/install', {}).then(function () { poll(2000); checkStatus(); }).catch(fail);
+    else if (gateMode === 'signin') api('/api/login', {}).then(function () { pressed = true; poll(2500); checkStatus(); }).catch(fail);
+    else if (gateCode === 'NOT_AUTHORIZED') api('/api/open', { what: 'automation' }).catch(fail);
+    else if (gateCode === 'JS_DISABLED') api('/api/open', { what: 'safari' }).catch(fail);
+    else checkStatus();
   });
+  $('gate-alt').addEventListener('click', function () { $('keybox').hidden = false; $('gate-alt-row').hidden = true; $('key').focus(); });
+  function saveKey() {
+    var k = $('key').value.trim();
+    if (!k || !bridge) return;
+    $('key').value = '';
+    $('gate-text').textContent = 'Saving the key in your Mac\'s keychain.';
+    // The app stores the key and restarts this page. The key never goes to the local server.
+    bridge.postMessage({ type: 'setKey', key: k });
+  }
+  $('savekey').addEventListener('click', saveKey);
+  $('key').addEventListener('keydown', function (e) { if (e.key === 'Enter') saveKey(); });
 
   function grow() { input.style.height = 'auto'; input.style.height = Math.min(160, input.scrollHeight) + 'px'; }
   input.addEventListener('input', grow);
@@ -255,7 +333,7 @@
   $('stop').addEventListener('click', function () { api('/api/stop', {}); });
   $('new').addEventListener('click', function () { api('/api/new', {}); input.focus(); });
 
-  checkStatus().then(function (ready) { if (ready) input.focus(); });
+  checkStatus().then(function (ok) { if (ok) input.focus(); });
   var es = new EventSource('/api/events?t=' + encodeURIComponent(token));
   es.onmessage = function (m) { handle(JSON.parse(m.data)); };
 })();

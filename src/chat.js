@@ -8,7 +8,9 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { delimiter } from 'node:path';
 import { osa, run } from './osa.js';
+import { Session } from './session.js';
 
 const BIN = fileURLToPath(new URL('../bin/safari-mcp.js', import.meta.url));
 const PAGE = fileURLToPath(new URL('./chat.html', import.meta.url));
@@ -185,7 +187,16 @@ export function profileDir(name) {
 }
 
 // `profile` gives the chat its own Claude Code sign-in, separate from the one Claude Code itself uses.
-export async function startChat({ port = 0, open = true, model, profile } = {}) {
+// Places Claude Code installs itself, which an app started from the Finder does not have on its PATH.
+export function withClaudePath(path = '') {
+  const home = homedir();
+  const extra = [join(home, '.local', 'bin'), join(home, '.claude', 'local'), '/opt/homebrew/bin', '/usr/local/bin'];
+  const have = path.split(delimiter).filter(Boolean);
+  return [...have, ...extra.filter((d) => !have.includes(d))].join(delimiter);
+}
+
+// `app` is set when a Mac app hosts the page: setup then happens in the page, with no Terminal.
+export async function startChat({ port = 0, open = true, model, profile, app = false } = {}) {
   const token = randomBytes(16).toString('hex');
   const chatId = randomBytes(4).toString('hex');
   const workdir = join(homedir(), 'Library', 'Caches', 'safari-mcp', 'chat-work');
@@ -197,12 +208,56 @@ export async function startChat({ port = 0, open = true, model, profile } = {}) 
   const env = {
     ...process.env,
     ...(configDir ? { CLAUDE_CONFIG_DIR: configDir } : {}),
+    PATH: withClaudePath(process.env.PATH),
     // Put the browsing window to the right of the chat, and keep the chat in front of it.
     SAFARI_MCP_WINDOW_POS: `${chatWidth},30`,
     SAFARI_MCP_WINDOW_SIZE: process.env.SAFARI_MCP_WINDOW_SIZE || `${Math.max(700, Math.min(1280, sw - chatWidth))}x${Math.max(500, Math.min(900, sh - 10))}`
   };
   const state = { sessionId: null, tools: {}, streamed: false };
   let child = null, busy = false;
+
+  // ----- setup steps for the app -----
+  let installing = false, installError = '', loginChild = null;
+  function installClaude() {
+    if (installing) return;
+    installing = true;
+    installError = '';
+    // Anthropic's own installer. It puts Claude Code in ~/.local/bin and needs no admin password.
+    const p = spawn('/bin/bash', ['-c', 'set -o pipefail; /usr/bin/curl -fsSL https://claude.ai/install.sh | /bin/bash'], { env, stdio: ['ignore', 'ignore', 'pipe'] });
+    let err = '';
+    p.stderr.on('data', (d) => { err = (err + d).slice(-400); });
+    p.on('error', (e) => { installing = false; installError = e.message; });
+    p.on('close', (code) => { installing = false; installError = code === 0 ? '' : short(err || `The installer stopped with code ${code}.`, 300); });
+  }
+  function login() {
+    if (loginChild) loginChild.kill('SIGTERM');
+    // Claude Code opens the sign-in page in the browser and hears back on a local port.
+    const p = spawn('claude', ['auth', 'login'], { env, stdio: 'ignore' });
+    loginChild = p;
+    const timer = setTimeout(() => p.kill('SIGTERM'), 10 * 60 * 1000);
+    const end = () => { clearTimeout(timer); if (loginChild === p) loginChild = null; };
+    p.on('error', end);
+    p.on('close', end);
+  }
+  // Can this program run a script in a Safari page? Opens one blank window behind the others to find out.
+  let safariOk = !app, probe = null;
+  let checking = null;
+  const safariCheck = () => checking || (checking = safariProbe().finally(() => { checking = null; }));
+  async function safariProbe() {
+    if (safariOk) return { ok: true };
+    try {
+      if (!probe) probe = new Session({ env: { ...env, SAFARI_MCP_WINDOW_POS: '', SAFARI_MCP_SHOW_FOR: '' } });
+      await probe.ensureGroup(true);
+      const r = await probe.page(probe.state.tabs[0].id, 'function(){return 1+1}');
+      if (r !== 2) return { ok: false, code: 'OSA', message: 'Safari gave an unexpected answer.' };
+      safariOk = true;
+      try { await probe.closeTab(probe.state.tabs[0].id); } catch {}
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, code: (e && e.code) || 'OSA', message: String((e && e.message) || e) };
+    }
+  }
+
   const clients = new Set();
   const backlog = [];
   const emit = (ev) => {
@@ -280,7 +335,7 @@ export async function startChat({ port = 0, open = true, model, profile } = {}) 
         });
         return res.end(readFileSync(PAGE, 'utf8'));
       }
-      if (req.method === 'GET' && url.pathname === '/api/status') return json(res, 200, { ...(await claudeStatus(env)), profile: profile || '', busy });
+      if (req.method === 'GET' && url.pathname === '/api/status') return json(res, 200, { ...(await claudeStatus(env)), profile: profile || '', busy, app, installing, installError, safariOk });
       if (req.method === 'GET' && url.pathname === '/api/events') {
         res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store', connection: 'keep-alive' });
         res.write(`data: ${JSON.stringify({ type: 'replay', events: backlog, busy })}\n\n`);
@@ -308,6 +363,15 @@ export async function startChat({ port = 0, open = true, model, profile } = {}) 
         emit({ type: 'reset' });
         return json(res, 200, { ok: true });
       }
+      if (app && url.pathname === '/api/install') { installClaude(); return json(res, 200, { ok: true }); }
+      if (app && url.pathname === '/api/safari-check') return json(res, 200, await safariCheck());
+      if (app && url.pathname === '/api/open') {
+        if (body.what === 'safari') await run('/usr/bin/open', ['-a', 'Safari']);
+        else if (body.what === 'automation') await run('/usr/bin/open', ['x-apple.systempreferences:com.apple.preference.security?Privacy_Automation']);
+        else return json(res, 400, { error: 'unknown' });
+        return json(res, 200, { ok: true });
+      }
+      if (app && url.pathname === '/api/login') { login(); return json(res, 200, { ok: true }); }
       if (url.pathname === '/api/login') {
         // Claude Code's own sign-in, in a Terminal window so the user can follow its prompts.
         // profileDir() allows no quotes or spaces in the name, and the home folder is quoted for the shell.
@@ -329,6 +393,8 @@ export async function startChat({ port = 0, open = true, model, profile } = {}) 
   }
   const close = () => new Promise((resolve) => {
     if (child) child.kill('SIGTERM');
+    if (loginChild) loginChild.kill('SIGTERM');
+    if (probe && probe.state.windowId && !safariOk) probe.closeTab(probe.state.tabs[0].id).catch(() => {});
     for (const res of clients) res.end();
     server.close(() => resolve());
   });

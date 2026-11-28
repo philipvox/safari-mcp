@@ -39,6 +39,8 @@ export class Session {
     this.place = { x: pos.length === 2 && pos.every(Number.isFinite) ? pos[0] : -1, y: pos.length === 2 && pos.every(Number.isFinite) ? pos[1] : -1, keepFront: Number(env.SAFARI_MCP_KEEP_FRONT) || 0 };
     // Never take focus unless the user asks for it.
     this.foreground = env.SAFARI_MCP_FOREGROUND === 'auto' ? 'auto' : 'never';
+    // An app that hosts the chat asks for the new window to be shown, then takes focus back.
+    this.showFor = /^[A-Za-z0-9.-]+$/.test(env.SAFARI_MCP_SHOW_FOR || '') ? env.SAFARI_MCP_SHOW_FOR : '';
     this.job = 0;
   }
 
@@ -117,6 +119,12 @@ export class Session {
     this.save();
     // If other windows cover the new one completely, let a corner show where there is room.
     await safari.reveal(this.state.windowId);
+    if (this.showFor) {
+      try {
+        await safari.raise(this.state.windowId);
+        await run('/usr/bin/open', ['-b', this.showFor]);
+      } catch {}
+    }
     return true;
   }
 

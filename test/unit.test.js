@@ -11,7 +11,7 @@ import { agentLoop } from '../src/agent.js';
 import { explain } from '../src/osa.js';
 import { RUNTIME_SOURCE } from '../src/runtime.js';
 import { planReveal } from '../src/safari.js';
-import { mapClaudeEvent, describeTool, startChat, profileDir } from '../src/chat.js';
+import { mapClaudeEvent, describeTool, startChat, profileDir, withClaudePath } from '../src/chat.js';
 
 const AsyncFunction = (async () => {}).constructor;
 const evalRepl = (code) => new AsyncFunction(replBody(code))();
@@ -301,4 +301,23 @@ test('chat server only answers this machine with the right token', { skip: proce
 test('chat: profile names are limited to simple words', () => {
   assert.match(profileDir('work-2'), /safari-mcp\/profiles\/work-2$/);
   for (const bad of ['', '../x', "a'b", 'a b', '-x', 'a/b']) assert.throws(() => profileDir(bad));
+});
+
+test('chat: Claude Code install folders are added to PATH once', () => {
+  const p = withClaudePath('/usr/bin:/opt/homebrew/bin').split(':');
+  assert.equal(p[0], '/usr/bin');
+  assert.equal(p.filter((d) => d === '/opt/homebrew/bin').length, 1);
+  assert.ok(p.some((d) => d.endsWith('/.local/bin')));
+});
+
+test('chat server: setup endpoints exist only for the app', { skip: process.platform !== 'darwin' ? 'macOS only' : false }, async () => {
+  const chat = await startChat({ open: false });
+  try {
+    const r = await fetch(`http://127.0.0.1:${chat.port}/api/install`, { method: 'POST', headers: { 'x-chat-token': chat.token, 'content-type': 'application/json' }, body: '{}' });
+    assert.equal(r.status, 404);
+    const s = await (await fetch(`http://127.0.0.1:${chat.port}/api/status`, { headers: { 'x-chat-token': chat.token } })).json();
+    assert.equal(s.app, false);
+  } finally {
+    await chat.close();
+  }
 });
