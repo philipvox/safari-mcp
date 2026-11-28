@@ -134,6 +134,10 @@ async function doctor() {
     try {
       const cap = await s.capture(tabId);
       line(cap.raw.width > 0, `Capture the window (${cap.info.w}x${cap.info.h} viewport)`);
+      if (cap.stale) {
+        console.log('note  Other windows cover the Safari window completely right now, so Safari is not painting it and');
+        console.log('      screenshots would be blank. Leave any part of it visible, or set SAFARI_MCP_FOREGROUND=auto.');
+      }
     } catch (e) { line(false, 'Capture the window (needed for screenshots only)', e.message); }
     try { await s.closeTab(tabId); } catch {}
   } catch (e) {
