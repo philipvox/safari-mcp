@@ -35,6 +35,8 @@ export class Session {
     this.block = list(env.SAFARI_MCP_BLOCKED_DOMAINS);
     this.cfg = { dialogs: env.SAFARI_MCP_DIALOGS === 'accept' ? 'accept' : 'dismiss' };
     this.size = (env.SAFARI_MCP_WINDOW_SIZE || '1280x900').split('x').map(Number);
+    const pos = String(env.SAFARI_MCP_WINDOW_POS || '').split(',').map(Number);
+    this.place = { x: pos.length === 2 && pos.every(Number.isFinite) ? pos[0] : -1, y: pos.length === 2 && pos.every(Number.isFinite) ? pos[1] : -1, keepFront: Number(env.SAFARI_MCP_KEEP_FRONT) || 0 };
     // Never take focus unless the user asks for it.
     this.foreground = env.SAFARI_MCP_FOREGROUND === 'auto' ? 'auto' : 'never';
     this.job = 0;
@@ -110,7 +112,7 @@ export class Session {
     if (this.state.windowId) return true;
     if (!create) return false;
     const [w, h] = this.size;
-    this.state.windowId = await safari.newWindow(w || 1280, h || 900);
+    this.state.windowId = await safari.newWindow(w || 1280, h || 900, this.place);
     this.state.tabs = [{ id: this.state.nextId++, index: 1, url: 'about:blank', title: '' }];
     this.save();
     // If other windows cover the new one completely, let a corner show where there is room.

@@ -45,8 +45,10 @@ export async function handle(msg, session) {
   }
 }
 
-export function serve({ input = process.stdin, output = process.stdout } = {}) {
-  const session = new Session();
+// sessionName keeps the window and tab IDs on disk, so several server processes (one per chat
+// message, for example) carry on in the same Safari window.
+export function serve({ input = process.stdin, output = process.stdout, sessionName = null } = {}) {
+  const session = new Session({ name: sessionName });
   const rl = createInterface({ input, crlfDelay: Infinity });
   // Safari can only do one thing at a time, so requests run strictly in order.
   let queue = Promise.resolve();

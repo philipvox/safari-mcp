@@ -103,14 +103,31 @@ on run argv
     if found is 0 then error "Safari did not open a new window."
     try
       set b to bounds of window id found
-      set bounds of window id found to {item 1 of b, item 2 of b, (item 1 of b) + w, (item 2 of b) + h}
+      set px to item 1 of b
+      set py to item 2 of b
+      if (count of argv) > 3 then
+        if ((item 3 of argv) as integer) is not -1 then
+          set px to (item 3 of argv) as integer
+          set py to (item 4 of argv) as integer
+        end if
+      end if
+      set bounds of window id found to {px, py, px + w, py + h}
     end try
+    -- A chat window asked to stay in front of the window it controls.
+    if (count of argv) > 4 then
+      set keep to (item 5 of argv) as integer
+      if keep > 0 then
+        try
+          if exists window id keep then set index of window id keep to 1
+        end try
+      end if
+    end if
     return found
   end tell
 end run`;
 
-export async function newWindow(width = 1280, height = 900) {
-  return Number(await osa(NEW_WINDOW, [width, height]));
+export async function newWindow(width = 1280, height = 900, { x = -1, y = -1, keepFront = 0 } = {}) {
+  return Number(await osa(NEW_WINDOW, [width, height, Math.round(x), Math.round(y), Math.round(keepFront) || 0]));
 }
 
 const NEW_TAB = `

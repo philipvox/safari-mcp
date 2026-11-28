@@ -44,6 +44,26 @@ For other MCP clients, use this configuration:
 }
 ```
 
+## Chat with Claude in Safari
+
+```bash
+npx -y github:philipvox/safari-mcp chat
+```
+
+This opens a chat page in a Safari window on the left, and Claude browses in a second window beside it. Type what you want done. Each step Claude takes ("Opened example.com", "Clicked", "Read the page text") appears in the chat as it happens, followed by the answer. Leave the command running while you chat, and press Ctrl-C to quit.
+
+The chat runs on your Claude account through Claude Code:
+
+- If Claude Code is signed in, the chat shows your plan and is ready to use.
+- If it is not, the page shows a "Sign in" button. It starts Claude Code's own sign-in (`claude auth login`) in a Terminal window, which opens the normal Claude sign-in page. The chat continues by itself once you finish.
+- To bill an API key instead, set `ANTHROPIC_API_KEY` before starting the chat.
+
+A separate tool like this one cannot sign in to claude.ai directly, the way Anthropic's own extension does. Going through Claude Code is the supported way to use a subscription, and it means this project never sees or stores your credentials.
+
+In chat, Claude can use only the browser tools. It has no access to your files or shell, and none of your personal Claude Code settings, hooks or memory are loaded. It is told to ask before submitting forms, sending messages, buying or deleting anything.
+
+The chat page is served from `127.0.0.1` on a random port and needs a one-time token that is part of its address, so other sites and other machines cannot talk to it.
+
 ## How it behaves
 
 Each session gets its own Safari window, the way Claude in Chrome gets its own tab group. The window uses your normal Safari profile, so sites you are signed in to stay signed in. Your other windows and tabs are never touched.
@@ -184,6 +204,7 @@ How the pieces fit:
 - `src/tools.js`: the tool definitions
 - `src/mcp.js`: the MCP server (JSON-RPC over stdio)
 - `src/cli.js`, `src/agent.js`: the command line and the `run` command
+- `src/chat.js`, `src/chat.html`: the chat server and page
 - `src/png.js`, `src/gif.js`: image decoding, scaling and GIF encoding without native modules
 
 ## Licence

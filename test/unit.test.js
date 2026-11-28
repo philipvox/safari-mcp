@@ -11,6 +11,7 @@ import { agentLoop } from '../src/agent.js';
 import { explain } from '../src/osa.js';
 import { RUNTIME_SOURCE } from '../src/runtime.js';
 import { planReveal } from '../src/safari.js';
+import { mapClaudeEvent, describeTool, startChat } from '../src/chat.js';
 
 const AsyncFunction = (async () => {}).constructor;
 const evalRepl = (code) => new AsyncFunction(replBody(code))();
@@ -244,4 +245,55 @@ test('planReveal slides the window only as far as needed to show a corner', () =
   const far = planReveal(mine, [{ x: 0, y: 39, w: 1800, h: 1130 }], two);
   assert.equal(far.state, 'moved');
   assert.ok(mine.x + far.dx + mine.w > 1800);
+});
+
+test('chat: tool calls are described in plain words', () => {
+  assert.equal(describeTool('mcp__safari__navigate', { url: 'https://en.wikipedia.org/wiki/Cat' }), 'Opened en.wikipedia.org');
+  assert.equal(describeTool('mcp__safari__navigate', { url: 'example.com' }), 'Opened example.com');
+  assert.equal(describeTool('mcp__safari__computer', { action: 'type', text: 'hello' }), 'Typed "hello"');
+  assert.equal(describeTool('mcp__safari__computer', { action: 'left_click', ref: 'ref_1' }), 'Clicked');
+  assert.equal(describeTool('mcp__safari__find', { query: 'search box' }), 'Looked for "search box"');
+  assert.equal(describeTool('mcp__safari__browser_batch', { actions: [{ name: 'navigate', input: { url: 'a.com' } }, { name: 'find', input: {} }, { name: 'computer', input: {} }] }), 'Opened a.com, then 2 more steps');
+});
+
+test('chat: Claude Code stream events become page events', () => {
+  const state = { sessionId: null, tools: {}, streamed: false };
+  const feed = (m) => mapClaudeEvent(m, state);
+  assert.deepEqual(feed({ type: 'system', subtype: 'hook_started', session_id: 's1' }), []);
+  assert.deepEqual(feed({ type: 'system', subtype: 'init', model: 'claude-opus-5-5', session_id: 's1' }), [{ type: 'init', model: 'claude-opus-5-5' }]);
+  assert.equal(state.sessionId, 's1');
+  assert.deepEqual(feed({ type: 'stream_event', event: { type: 'message_start' } }), [{ type: 'break' }]);
+  assert.deepEqual(feed({ type: 'stream_event', event: { type: 'content_block_delta', delta: { type: 'text_delta', text: 'Hi' } } }), [{ type: 'text', text: 'Hi' }]);
+  // The full assistant message repeats streamed text, so only its tool calls are forwarded.
+  const tool = feed({ type: 'assistant', message: { content: [{ type: 'text', text: 'Hi' }, { type: 'tool_use', id: 't1', name: 'mcp__safari__navigate', input: { url: 'example.com' } }] } });
+  assert.deepEqual(tool, [{ type: 'tool', id: 't1', label: 'Opened example.com' }]);
+  assert.deepEqual(feed({ type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 't1', is_error: true, content: [{ type: 'text', text: 'Tab 9 does not exist.' }] }] } }),
+    [{ type: 'tool_done', id: 't1', ok: false, note: 'Tab 9 does not exist.' }]);
+  // Without partial deltas, whole text blocks are forwarded.
+  assert.deepEqual(feed({ type: 'assistant', message: { content: [{ type: 'text', text: 'Whole' }] } }), [{ type: 'break' }, { type: 'text', text: 'Whole' }]);
+  assert.deepEqual(feed({ type: 'result', is_error: false, result: 'x' }), [{ type: 'done', ok: true, error: '' }]);
+  assert.deepEqual(feed({ type: 'result', is_error: true, result: 'Not logged in' }), [{ type: 'done', ok: false, error: 'Not logged in' }]);
+});
+
+test('chat server only answers this machine with the right token', { skip: process.platform !== 'darwin' ? 'macOS only' : false }, async () => {
+  const chat = await startChat({ open: false });
+  try {
+    const base = `http://127.0.0.1:${chat.port}`;
+    assert.equal((await fetch(`${base}/api/status`)).status, 403);
+    assert.equal((await fetch(`${base}/api/status`, { headers: { 'x-chat-token': 'wrong' } })).status, 403);
+    assert.equal((await fetch(`${base}/?t=nope`)).status, 403);
+    const ok = await fetch(`${base}/api/status`, { headers: { 'x-chat-token': chat.token } });
+    assert.equal(ok.status, 200);
+    const status = await ok.json();
+    assert.equal(typeof status.signedIn, 'boolean');
+    assert.equal(status.busy, false);
+    const page = await fetch(chat.url);
+    assert.equal(page.status, 200);
+    assert.match(await page.text(), /Claude in Safari/);
+    assert.match(page.headers.get('content-security-policy'), /default-src 'none'/);
+    const empty = await fetch(`${base}/api/send`, { method: 'POST', headers: { 'x-chat-token': chat.token, 'content-type': 'application/json' }, body: '{"text":"  "}' });
+    assert.equal(empty.status, 400);
+  } finally {
+    await chat.close();
+  }
 });

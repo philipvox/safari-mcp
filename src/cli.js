@@ -7,6 +7,7 @@ import { Session } from './session.js';
 import { TOOLS, callTool } from './tools.js';
 import { serve, PKG } from './mcp.js';
 import { runWithClaudeCode, runWithAPI } from './agent.js';
+import { startChat } from './chat.js';
 import * as safari from './safari.js';
 
 const BIN = fileURLToPath(new URL('../bin/safari-mcp.js', import.meta.url));
@@ -17,6 +18,7 @@ function help() {
   return `safari-mcp ${PKG.version}: drive Safari from Claude or the command line
 
 Usage
+  safari-mcp chat                      Open a chat with Claude in Safari, beside the window it drives
   safari-mcp serve                     Start the MCP server on stdio (what Claude Code runs)
   safari-mcp install [--scope user]    Register the server with Claude Code
   safari-mcp doctor                    Check Safari settings and macOS permissions
@@ -182,7 +184,21 @@ export async function main(argv) {
   }
   if (cmd === 'help' || cmd === '--help' || cmd === '-h') { console.log(help()); return 0; }
   if (cmd === 'version' || cmd === '--version' || cmd === '-v') { console.log(PKG.version); return 0; }
-  if (cmd === 'serve' || cmd === 'mcp') { serve(); return null; }
+  if (cmd === 'serve' || cmd === 'mcp') {
+    const i = rest.indexOf('--session');
+    serve({ sessionName: i >= 0 ? rest[i + 1] : null });
+    return null;
+  }
+  if (cmd === 'chat') {
+    const flag = (name) => { const i = rest.indexOf(name); return i >= 0 ? rest[i + 1] : undefined; };
+    const chat = await startChat({ port: Number(flag('--port')) || 0, open: !rest.includes('--no-open'), model: flag('--model') });
+    console.log(`Chat is running at ${chat.url}`);
+    console.log(rest.includes('--no-open') ? 'Open that address in Safari.' : 'It opened in a Safari window. Leave this command running; press Ctrl-C to quit.');
+    const quit = () => chat.close().then(() => process.exit(0));
+    process.on('SIGINT', quit);
+    process.on('SIGTERM', quit);
+    return null;
+  }
   if (cmd === 'doctor') return doctor();
   if (cmd === 'install') return install(rest);
   if (cmd === 'tools') {
