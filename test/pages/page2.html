@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Page Two</title>
+</head>
+<body>
+<header><a href="/">Back to the test page</a></header>
+<article>
+  <h1>Second page</h1>
+  <p>This article exists so get_page_text has something to prefer over the page chrome. The quick brown fox jumps over the lazy dog, then does it again because the paragraph needs to be long enough to count as the main content of the page.</p>
+  <p>A second paragraph mentions the word pineapple exactly once, which the tests look for. It is followed by more filler so the article is comfortably over five hundred characters long, which is the threshold the text extractor uses before it trusts an article element over the whole body of the document.</p>
+  <p>Third paragraph. Nothing to see here beyond a few more words to pad the length out a little further.</p>
+</article>
+<footer>Footer text that is not part of the article.</footer>
+<script>
+  console.log('page2 inline log');
+  setTimeout(function () { console.log('page2 delayed log'); }, 700);
+</script>
+</body>
+</html>

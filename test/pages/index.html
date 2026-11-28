@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Safari MCP Test</title>
+<style>
+  body { font: 16px -apple-system, sans-serif; margin: 60px 24px 24px; }
+  .row { margin: 10px 0; }
+  .box { display: inline-block; padding: 8px 12px; border: 1px solid #888; }
+  #tl, #br { position: fixed; width: 40px; height: 40px; }
+  #tl { left: 0; top: 0; background: #00ff00; }
+  #br { right: 0; bottom: 0; background: #ff00ff; }
+  #drag { width: 300px; height: 40px; background: #dde; }
+  #scroller { height: 80px; width: 300px; overflow: auto; border: 1px solid #888; }
+  #edit { min-height: 30px; border: 1px solid #888; padding: 4px; }
+</style>
+</head>
+<body>
+<div id="tl"></div><div id="br"></div>
+<h1>Test page</h1>
+<p>A fixture for the safari-mcp integration tests.</p>
+<nav><a id="link2" href="/page2">Go to page two</a></nav>
+
+<form id="f">
+  <div class="row"><label for="fullname">Full name</label> <input id="fullname" name="fullname" type="text" placeholder="Your name"></div>
+  <div class="row"><label><input id="agree" type="checkbox"> I agree to the terms</label></div>
+  <div class="row"><label for="color">Favourite colour</label>
+    <select id="color" name="color"><option value="r">Red</option><option value="g">Green</option><option value="b">Blue</option></select></div>
+  <div class="row"><label for="notes">Notes</label> <textarea id="notes" name="notes" rows="3"></textarea></div>
+  <div class="row"><input type="search" name="q" id="q" placeholder="Search products"></div>
+  <div class="row"><button type="submit">Send form</button></div>
+</form>
+<div id="out"></div>
+
+<div class="row"><button id="logbtn">Log and fetch</button> <span id="fetched"></span></div>
+<div class="row"><span id="hover" class="box">hover me</span> <span id="dbl" class="box">dbl target</span> <span id="ctx" class="box">ctx target</span></div>
+<div class="row"><div id="edit" contenteditable="true" aria-label="Rich editor"></div></div>
+<div class="row"><input id="file" type="file" aria-label="Attachment"> <span id="fileinfo"></span></div>
+<div class="row"><button id="confirmbtn">Ask to confirm</button> <span id="confirmed"></span></div>
+<div class="row"><div id="drag">drag here</div> <span id="dragout"></span></div>
+<div class="row"><div id="host"></div> <span id="shadowout"></span></div>
+<div class="row"><div id="scroller"><div style="height:600px">inner scroll content</div></div></div>
+<div id="keys"></div>
+<div style="height:2600px"></div>
+<p id="bottom">Bottom marker</p>
+
+<script>
+  var $ = function (id) { return document.getElementById(id); };
+  $('f').addEventListener('submit', function (e) {
+    e.preventDefault();
+    $('out').textContent = 'submitted:' + $('fullname').value + ':' + $('agree').checked + ':' + $('color').value + ':' + JSON.stringify($('notes').value);
+  });
+  $('logbtn').addEventListener('click', function () {
+    console.log('hello from button', { n: 1 });
+    console.error('bad thing happened');
+    fetch('/api/data?token=abc123&plain=yes').then(function (r) { return r.json(); }).then(function (d) { $('fetched').textContent = d.value; });
+  });
+  $('hover').addEventListener('mouseenter', function () { this.textContent = 'hovered'; });
+  $('dbl').addEventListener('dblclick', function () { this.textContent = 'double'; });
+  $('ctx').addEventListener('contextmenu', function (e) { e.preventDefault(); this.textContent = 'context'; });
+  $('file').addEventListener('change', function () {
+    var f = this.files[0];
+    if (!f) return;
+    f.text().then(function (t) { $('fileinfo').textContent = f.name + ':' + f.size + ':' + f.type + ':' + t.slice(0, 20); });
+  });
+  $('confirmbtn').addEventListener('click', function () { $('confirmed').textContent = 'answer=' + confirm('Are you sure?'); });
+  var start = null;
+  $('drag').addEventListener('mousedown', function (e) { start = e.clientX; });
+  document.addEventListener('mousemove', function (e) { if (start !== null) $('dragout').dataset.moves = (Number($('dragout').dataset.moves) || 0) + 1; });
+  document.addEventListener('mouseup', function (e) { if (start !== null) { $('dragout').textContent = 'dragged:' + Math.round(e.clientX - start); start = null; } });
+  var root = $('host').attachShadow({ mode: 'open' });
+  var sb = document.createElement('button');
+  sb.textContent = 'Shadow button';
+  sb.addEventListener('click', function () { $('shadowout').textContent = 'shadow clicked'; });
+  root.appendChild(sb);
+  document.addEventListener('keydown', function (e) {
+    if (e.target === document.body) $('keys').textContent += '[' + e.key + (e.metaKey ? '+meta' : '') + ']';
+  });
+  setTimeout(function () { console.info('index ready'); }, 200);
+</script>
+</body>
+</html>

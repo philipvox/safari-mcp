@@ -1,0 +1,39 @@
+{
+  "name": "safari-mcp",
+  "version": "0.1.0",
+  "description": "Let Claude (or any MCP client) drive your real Safari: navigate, read, click, type, screenshot. An MCP server and CLI for macOS with no dependencies.",
+  "type": "module",
+  "bin": {
+    "safari-mcp": "bin/safari-mcp.js"
+  },
+  "files": [
+    "bin",
+    "src",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test test/unit.test.js",
+    "test:safari": "node --test test/safari.test.js",
+    "test:all": "node --test test/"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "os": [
+    "darwin"
+  ],
+  "keywords": [
+    "mcp",
+    "safari",
+    "claude",
+    "browser-automation",
+    "model-context-protocol",
+    "macos"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/philipvox/safari-mcp.git"
+  },
+  "license": "MIT"
+}
