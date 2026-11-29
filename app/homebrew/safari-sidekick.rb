@@ -8,7 +8,7 @@ cask "safari-sidekick" do
   homepage "https://philipvox.github.io/safari-mcp/"
 
   depends_on arch: :arm64
-  depends_on macos: ">= :ventura"
+  depends_on macos: :ventura
 
   app "Safari Sidekick.app"
 

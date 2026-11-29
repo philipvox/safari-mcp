@@ -37,8 +37,8 @@
   ol { padding-left: 22px; margin: 0; }
   li { margin-bottom: 10px; }
   p { margin: 0 0 14px; }
-  .cmd { display: flex; align-items: center; gap: 10px; background: var(--soft); border-radius: 10px; padding: 12px 14px; margin: 0 0 14px; }
-  .cmd code { flex: 1; font: 15px var(--mono); overflow-x: auto; white-space: nowrap; }
+  .cmd { display: flex; align-items: flex-start; gap: 10px; background: var(--soft); border-radius: 10px; padding: 12px 14px; margin: 0 0 14px; }
+  .cmd code { flex: 1; font: 15px/1.7 var(--mono); overflow-x: auto; white-space: pre; }
   button { font: 14px var(--sans); color: var(--text); background: transparent; border: 1px solid var(--line); border-radius: 8px; padding: 5px 11px; cursor: pointer; }
   button:hover { background: var(--bg); }
   footer { max-width: 980px; margin: 0 auto; padding: 32px 28px 56px; font-size: 14px; color: var(--muted); border-top: 1px solid var(--line); }
@@ -81,8 +81,10 @@
 
   <section>
     <h2>Install with Homebrew</h2>
-    <p>If you use Homebrew, this does the download and the drag for you:</p>
-    <div class="cmd"><code id="brew">brew install --cask philipvox/tap/safari-sidekick</code><button id="copy" type="button">Copy</button></div>
+    <p>If you use Homebrew, these do the download and the drag for you. The second line tells Homebrew you trust recipes from this project, which it asks for with anything outside its own collection.</p>
+    <div class="cmd"><code id="brew">brew tap philipvox/tap
+brew trust philipvox/tap
+brew install --cask philipvox/tap/safari-sidekick</code><button id="copy" type="button">Copy</button></div>
   </section>
 
   <section>
