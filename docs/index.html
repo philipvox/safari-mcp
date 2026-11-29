@@ -31,6 +31,8 @@
   .download:hover { background: var(--accent-hover); }
   .download:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
   .fine { font-size: 14px; color: var(--muted); margin: 14px 0 0; }
+  .setup { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 24px; }
+  .setup img { width: 100%; height: auto; display: block; border-radius: 12px; border: 1px solid var(--line); }
   .shot img { width: 100%; height: auto; display: block; border-radius: 14px; border: 1px solid var(--line); }
   section { margin-top: 72px; max-width: 640px; }
   h2 { font: 500 26px/1.25 var(--serif); margin: 0 0 14px; }
@@ -77,6 +79,17 @@
       <li>Switch on one Safari setting when it asks. The app shows you where it is.</li>
     </ol>
     <p style="margin-top: 14px">It takes about five minutes the first time. After that, open the app and type.</p>
+    <div class="setup">
+      <picture>
+        <source srcset="setup-install-dark.png" media="(prefers-color-scheme: dark)">
+        <img src="setup-install-light.png" width="440" height="440" alt="The Install Claude Code screen, with one Install button.">
+      </picture>
+      <picture>
+        <source srcset="setup-signin-dark.png" media="(prefers-color-scheme: dark)">
+        <img src="setup-signin-light.png" width="440" height="440" alt="The Sign in to Claude screen, with a Sign in button and a Use an API key instead button.">
+      </picture>
+    </div>
+
   </section>
 
   <section>

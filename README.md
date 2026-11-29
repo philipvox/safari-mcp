@@ -1,16 +1,33 @@
-# safari-mcp
+<p align="center"><img src="docs/icon.png" width="96" height="96" alt=""></p>
 
-Let Claude drive the Safari you already use. It can open pages, read them, click, type, fill forms, take screenshots, and read console and network logs, in a Safari window that shares your logins.
+<h1 align="center">Safari Sidekick</h1>
 
-It is an MCP server and a command line tool for macOS. It has the same tools, with the same names and parameters, as Anthropic's Claude in Chrome, so prompts and habits carry over. It works with a Claude subscription through Claude Code, and with any other MCP client. An API key is optional.
+<p align="center">Ask Claude to do things in Safari.</p>
 
-There is no browser extension to install and nothing to sign. It talks to Safari through AppleScript, has no npm dependencies, and runs straight from GitHub.
+<p align="center">
+  <a href="https://philipvox.github.io/safari-mcp/"><b>Download for Mac</b></a>
+  &nbsp;&nbsp;
+  <a href="https://github.com/philipvox/safari-mcp/releases">Releases</a>
+  &nbsp;&nbsp;
+  <a href="#for-developers">MCP server and CLI</a>
+</p>
 
-This is an independent project. It is not made or endorsed by Anthropic or Apple.
+<p align="center">
+  <picture>
+    <source srcset="docs/chat-dark.png" media="(prefers-color-scheme: dark)">
+    <img src="docs/chat-light.png" width="340" alt="The Safari Sidekick window. The user asked for today's featured article on Wikipedia. Below are the steps Claude took, then its two-sentence answer.">
+  </picture>
+</p>
 
-## The Mac app
+Tell Claude what you want done on the web. It opens the pages, reads them, clicks and fills in forms in a Safari window beside the chat, and tells you what it found. It uses your normal Safari, so it is signed in wherever you are.
 
-If you do not use a terminal, download **Safari Sidekick** from [its page](https://philipvox.github.io/safari-mcp/), unzip it, and drag it to your Applications folder. With Homebrew:
+Safari Sidekick is a free Mac app for Macs with Apple silicon and macOS 13 or newer. It needs a Claude account (Pro or Max) or an Anthropic API key. It is an independent project, not made or endorsed by Anthropic or Apple.
+
+## Install
+
+[Download Safari Sidekick](https://github.com/philipvox/safari-mcp/releases/latest/download/Safari-Sidekick.zip), open the zip, and drag the app to your Applications folder. The app is signed and notarized by Apple.
+
+With Homebrew:
 
 ```bash
 brew tap philipvox/tap
@@ -18,19 +35,56 @@ brew trust philipvox/tap
 brew install --cask philipvox/tap/safari-sidekick
 ```
 
-The `trust` line is Homebrew's own check for recipes from outside its main collection. It is the same chat as below in its own window, with everything it needs inside. It runs on Macs with Apple silicon and macOS 13 or newer.
+The `trust` line is Homebrew's own check for recipes from outside its main collection.
 
-The first time you open it, it walks you through three things:
+## First run
 
-1. Installing Claude Code, the free program from Anthropic that the chat talks to Claude through. One button, no password.
-2. Signing in to Claude in your browser, or pasting an Anthropic API key. A key is kept in your Mac's keychain.
-3. Letting the app control Safari: a macOS permission prompt, and one Safari setting that the app shows you how to switch on.
+The app walks you through setup in its own window. It takes about five minutes.
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <picture>
+        <source srcset="docs/setup-install-dark.png" media="(prefers-color-scheme: dark)">
+        <img src="docs/setup-install-light.png" alt="The Install Claude Code screen, with one Install button.">
+      </picture>
+    </td>
+    <td width="50%" valign="top">
+      <picture>
+        <source srcset="docs/setup-signin-dark.png" media="(prefers-color-scheme: dark)">
+        <img src="docs/setup-signin-light.png" alt="The Sign in to Claude screen, with a Sign in button and a Use an API key instead button.">
+      </picture>
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">1. Install Claude Code, Anthropic's free program that the app talks to Claude through. One button, no password.</td>
+    <td valign="top">2. Sign in to Claude in your browser, or paste an Anthropic API key. A key is kept in your Mac's keychain.</td>
+  </tr>
+</table>
+
+3. Let the app control Safari. macOS asks once, and the app shows you the one Safari setting to switch on ("Allow JavaScript from Apple Events").
 
 After that, type what you want done. Safari opens beside the app and Claude works in it.
 
-The app also has an optional Safari toolbar button that opens it. To add it, choose **Add Toolbar Button to Safari…** from the Safari Sidekick menu, or open Safari's Settings, click Extensions, and tick Safari Sidekick. The button asks for no access to websites.
+## Your account and your data
 
-To build the app yourself, run `app/build.sh`. It needs the Xcode command line tools and an official Node build.
+- **Claude plan:** what you ask uses your plan's normal limits. Sign-in happens on Anthropic's own page, and the app never sees your password.
+- **API key:** billed by Anthropic per use. The key stays in your keychain.
+- **Your browsing:** Claude works in its own Safari window and never touches your other windows and tabs. The pages it reads are sent to Claude as part of your conversation. It asks before it submits a form, sends a message, buys or deletes anything.
+
+## Toolbar button
+
+<img src="docs/icon.png" width="20" height="20" alt="" align="left">&nbsp;The app includes an optional Safari toolbar button that opens it. Choose **Add Toolbar Button to Safari…** from the Safari Sidekick menu, or open Safari's Settings, click Extensions, and tick Safari Sidekick. The button has no access to any website.
+
+## For developers
+
+The engine behind the app is `safari-mcp`, which lets Claude drive the Safari you already use. It can open pages, read them, click, type, fill forms, take screenshots, and read console and network logs, in a Safari window that shares your logins.
+
+It is an MCP server and a command line tool for macOS. It has the same tools, with the same names and parameters, as Anthropic's Claude in Chrome, so prompts and habits carry over. It works with a Claude subscription through Claude Code, and with any other MCP client. An API key is optional.
+
+The engine needs no browser extension. It talks to Safari through AppleScript, has no npm dependencies, and runs straight from GitHub.
+
+The rest of this page covers the MCP server and command line tool.
 
 ## Requirements
 
@@ -211,6 +265,9 @@ Run `safari-mcp doctor` first. It checks each requirement and says how to fix wh
 - "Safari did not answer in time": a print dialog or a "leave this page?" prompt is probably open in the session window. Dismiss it.
 
 ## Development
+
+To build the app yourself, run `app/build.sh`. It needs the Xcode command line tools and an official Node build.
+
 
 ```bash
 git clone https://github.com/philipvox/safari-mcp
