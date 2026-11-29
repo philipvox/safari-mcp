@@ -2,10 +2,10 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>CFBundleName</key><string>Errand</string>
-  <key>CFBundleDisplayName</key><string>Errand</string>
-  <key>CFBundleExecutable</key><string>Errand</string>
-  <key>CFBundleIdentifier</key><string>com.philipglenn.errand</string>
+  <key>CFBundleName</key><string>Safari Sidekick</string>
+  <key>CFBundleDisplayName</key><string>Safari Sidekick</string>
+  <key>CFBundleExecutable</key><string>Safari Sidekick</string>
+  <key>CFBundleIdentifier</key><string>com.philipglenn.safarisidekick</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>__VERSION__</string>
   <key>CFBundleVersion</key><string>__VERSION__</string>
@@ -14,7 +14,7 @@
   <key>LSApplicationCategoryType</key><string>public.app-category.productivity</string>
   <key>NSHighResolutionCapable</key><true/>
   <key>NSPrincipalClass</key><string>NSApplication</string>
-  <key>NSAppleEventsUsageDescription</key><string>Errand opens pages in Safari and reads, clicks and types in them when you ask Claude to.</string>
+  <key>NSAppleEventsUsageDescription</key><string>Safari Sidekick opens pages in Safari and reads, clicks and types in them when you ask Claude to.</string>
   <key>NSHumanReadableCopyright</key><string>MIT licence. An independent project, not made by Anthropic or Apple.</string>
 </dict>
 </plist>

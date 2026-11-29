@@ -1,10 +1,10 @@
 #!/bin/bash
-# Builds build/Errand.app from the engine in this repository.
+# Builds build/Safari Sidekick.app from the engine in this repository.
 #   NODE_BINARY=/path/to/node   an official Node build (18 or newer) to put inside the app; default: the node on PATH
 #   SIGN_ID="Developer ID Application: ..."   sign for distribution; default: ad-hoc signature for local use
 set -euo pipefail
 cd "$(dirname "$0")/.."
-NAME=Errand
+NAME="Safari Sidekick"
 APP="build/$NAME.app"
 NODE="${NODE_BINARY:-$(command -v node)}"
 ARCH="$(lipo -archs "$NODE")"

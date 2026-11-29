@@ -1,13 +1,13 @@
-// Errand: a small Mac app that hosts the safari-mcp chat page in its own window.
+// Safari Sidekick: a small Mac app that hosts the safari-mcp chat page in its own window.
 // It starts the bundled engine (Node) and shows the page it serves. Setup happens in the page.
 import AppKit
 import Security
 import WebKit
 
-let bundleID = Bundle.main.bundleIdentifier ?? "com.philipglenn.errand"
+let bundleID = Bundle.main.bundleIdentifier ?? "com.philipglenn.safarisidekick"
 let environment = ProcessInfo.processInfo.environment
 // Used by the build's own checks: the window stays behind other apps and never takes focus.
-let testMode = environment["ERRAND_TEST"] == "1"
+let testMode = environment["SIDEKICK_TEST"] == "1"
 
 enum Keychain {
     static func query(_ account: String) -> [String: Any] {
@@ -128,7 +128,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         let width = min(440, (screen.width * 0.34).rounded())
         let frame = NSRect(x: screen.minX, y: screen.minY, width: width, height: screen.height)
         window = NSWindow(contentRect: frame, styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView], backing: .buffered, defer: false)
-        window.title = "Errand"
+        window.title = "Safari Sidekick"
         window.titlebarAppearsTransparent = true
         window.titleVisibility = .hidden
         window.minSize = NSSize(width: 320, height: 420)
@@ -162,7 +162,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         engine.onURL = { [weak self] url in
             self?.chatURL = url
             self?.web.load(URLRequest(url: url))
-            if testMode, let path = environment["ERRAND_URL_FILE"] { try? url.absoluteString.write(toFile: path, atomically: true, encoding: .utf8) }
+            if testMode, let path = environment["SIDEKICK_URL_FILE"] { try? url.absoluteString.write(toFile: path, atomically: true, encoding: .utf8) }
         }
         engine.onFailure = { [weak self] text in self?.fail(text) }
         engine.start()
@@ -181,7 +181,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     func fail(_ text: String) {
         if testMode { FileHandle.standardError.write(Data((text + "\n").utf8)); return }
         let a = NSAlert()
-        a.messageText = "Errand ran into a problem"
+        a.messageText = "Safari Sidekick ran into a problem"
         a.informativeText = text
         a.runModal()
     }
@@ -227,14 +227,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     func buildMenu() {
         let main = NSMenu()
         let appItem = NSMenuItem(), app = NSMenu()
-        app.addItem(withTitle: "About Errand", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
+        app.addItem(withTitle: "About Safari Sidekick", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
         app.addItem(.separator())
         let remove = NSMenuItem(title: "Remove API Key…", action: #selector(removeKey(_:)), keyEquivalent: "")
         remove.target = self
         app.addItem(remove)
         app.addItem(.separator())
-        app.addItem(withTitle: "Hide Errand", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
-        app.addItem(withTitle: "Quit Errand", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        app.addItem(withTitle: "Hide Safari Sidekick", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
+        app.addItem(withTitle: "Quit Safari Sidekick", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         appItem.submenu = app
         main.addItem(appItem)
 

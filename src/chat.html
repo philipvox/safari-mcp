@@ -283,7 +283,7 @@
     if (inFlight) return Promise.resolve(false);
     inFlight = true;
     return api('/api/status').then(function (s) {
-      if (s.app) { document.querySelector('header h1').textContent = 'Errand'; document.title = 'Errand'; }
+      if (s.app) { document.querySelector('header h1').textContent = 'Safari Sidekick'; document.title = 'Safari Sidekick'; }
       if (!s.installed) { gate('install', s); if (s.installing && !polling) poll(2000); return false; }
       if (!s.signedIn) { if (gateMode === 'install') pressed = false; gate('signin', s); return false; }
       if (s.app && !s.safariOk) {

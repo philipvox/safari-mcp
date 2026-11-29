@@ -10,7 +10,7 @@ This is an independent project. It is not made or endorsed by Anthropic or Apple
 
 ## The Mac app
 
-If you do not use a terminal, download **Errand** from the [releases page](https://github.com/philipvox/safari-mcp/releases), unzip it, and drag it to your Applications folder. It is the same chat as below in its own window, with everything it needs inside. It runs on Macs with Apple silicon and macOS 13 or newer.
+If you do not use a terminal, download **Safari Sidekick** from the [releases page](https://github.com/philipvox/safari-mcp/releases), unzip it, and drag it to your Applications folder. It is the same chat as below in its own window, with everything it needs inside. It runs on Macs with Apple silicon and macOS 13 or newer.
 
 The first time you open it, it walks you through three things:
 
