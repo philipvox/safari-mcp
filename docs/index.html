@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Safari Sidekick: ask Claude to do things in Safari</title>
+<meta name="description" content="A free Mac app. Tell Claude what you want done on the web, and it opens pages, reads them, clicks and fills in forms in Safari while you watch.">
+<link rel="icon" href="icon.png">
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #faf9f5; --text: #141413; --muted: #5e5d59; --line: #1f1e1d1f; --soft: #f0eee6;
+    --accent: #c96442; --accent-hover: #b5573a; --accent-text: #ffffff; --link: #a8502f;
+    --serif: ui-serif, "New York", "Iowan Old Style", Georgia, serif;
+    --sans: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #262624; --text: #faf9f5; --muted: #b0aea5; --line: #dedcd124; --soft: #1f1e1d; --accent: #d97757; --accent-hover: #e08a6d; --accent-text: #1f1e1d; --link: #e39a80; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.6 var(--sans); }
+  a { color: var(--link); }
+  main { max-width: 980px; margin: 0 auto; padding: 56px 28px 40px; }
+  .top { display: grid; grid-template-columns: 1fr 340px; gap: 64px; align-items: center; }
+  .name { display: flex; align-items: center; gap: 12px; margin-bottom: 28px; font: 500 20px/1 var(--serif); }
+  .name img { width: 40px; height: 40px; }
+  h1 { font: 400 46px/1.12 var(--serif); margin: 0 0 20px; letter-spacing: -0.01em; }
+  .lead { font-size: 19px; color: var(--muted); margin: 0 0 32px; max-width: 30em; }
+  .download { display: inline-block; background: var(--accent); color: var(--accent-text); text-decoration: none; font-weight: 600; padding: 13px 24px; border-radius: 12px; }
+  .download:hover { background: var(--accent-hover); }
+  .download:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .fine { font-size: 14px; color: var(--muted); margin: 14px 0 0; }
+  .shot img { width: 100%; height: auto; display: block; border-radius: 14px; border: 1px solid var(--line); }
+  section { margin-top: 72px; max-width: 640px; }
+  h2 { font: 500 26px/1.25 var(--serif); margin: 0 0 14px; }
+  ol { padding-left: 22px; margin: 0; }
+  li { margin-bottom: 10px; }
+  p { margin: 0 0 14px; }
+  .cmd { display: flex; align-items: center; gap: 10px; background: var(--soft); border-radius: 10px; padding: 12px 14px; margin: 0 0 14px; }
+  .cmd code { flex: 1; font: 15px var(--mono); overflow-x: auto; white-space: nowrap; }
+  button { font: 14px var(--sans); color: var(--text); background: transparent; border: 1px solid var(--line); border-radius: 8px; padding: 5px 11px; cursor: pointer; }
+  button:hover { background: var(--bg); }
+  footer { max-width: 980px; margin: 0 auto; padding: 32px 28px 56px; font-size: 14px; color: var(--muted); border-top: 1px solid var(--line); }
+  @media (max-width: 760px) {
+    main { padding-top: 36px; }
+    .top { grid-template-columns: 1fr; gap: 40px; }
+    .shot { max-width: 340px; }
+    h1 { font-size: 36px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <div>
+      <div class="name"><img src="icon.png" alt="">Safari Sidekick</div>
+      <h1>Ask Claude to do things in Safari.</h1>
+      <p class="lead">Tell it what you want done on the web. It opens the pages, reads them, clicks and fills in forms in a Safari window beside the chat, and tells you what it found.</p>
+      <a class="download" href="https://github.com/philipvox/safari-mcp/releases/latest/download/Safari-Sidekick.zip">Download for Mac</a>
+      <p class="fine">Free. For Macs with Apple silicon and macOS 13 or newer. Needs a Claude account or an Anthropic API key.</p>
+    </div>
+    <div class="shot">
+      <picture>
+        <source srcset="chat-dark.png" media="(prefers-color-scheme: dark)">
+        <img src="chat-light.png" width="440" height="760" alt="The Safari Sidekick window. The user asked for today's featured article on Wikipedia. Below are the steps Claude took, then its two-sentence answer.">
+      </picture>
+    </div>
+  </div>
+
+  <section>
+    <h2>Installing</h2>
+    <ol>
+      <li>Download the app above and open the zip file.</li>
+      <li>Drag Safari Sidekick into your Applications folder, then open it.</li>
+      <li>Follow the steps in its window. It installs Claude Code, Anthropic's free program that it talks to Claude through, and asks you to sign in.</li>
+      <li>Switch on one Safari setting when it asks. The app shows you where it is.</li>
+    </ol>
+    <p style="margin-top: 14px">It takes about five minutes the first time. After that, open the app and type.</p>
+  </section>
+
+  <section>
+    <h2>Install with Homebrew</h2>
+    <p>If you use Homebrew, this does the download and the drag for you:</p>
+    <div class="cmd"><code id="brew">brew install --cask philipvox/tap/safari-sidekick</code><button id="copy" type="button">Copy</button></div>
+  </section>
+
+  <section>
+    <h2>Your account</h2>
+    <p>Sign in with your Claude Pro or Max plan, and what you ask uses your plan's normal limits. Or paste an Anthropic API key, which is kept in your Mac's keychain and billed by Anthropic per use.</p>
+    <p>Safari Sidekick never sees your Claude password. Sign-in happens on Anthropic's own page.</p>
+  </section>
+
+  <section>
+    <h2>What it can see</h2>
+    <p>Claude works in its own Safari window, and it uses your normal Safari, so it is signed in to the same sites you are. It does not touch your other windows and tabs. The pages it reads are sent to Claude as part of your conversation.</p>
+    <p>It asks before it submits a form, sends a message, buys or deletes anything. Watch what it does on sites that matter to you, the same as you would with any assistant using your accounts.</p>
+  </section>
+
+  <section>
+    <h2>Toolbar button</h2>
+    <p>The app comes with an optional Safari toolbar button that opens it. Turn it on from the Safari Sidekick menu, under Add Toolbar Button to Safari. The button has no access to any website.</p>
+  </section>
+
+  <section>
+    <h2>For developers</h2>
+    <p>The same engine works as an MCP server and a command line tool, with the same tools as Anthropic's Claude in Chrome. Use it from Claude Code or any other MCP client. Setup and source are on <a href="https://github.com/philipvox/safari-mcp">GitHub</a>.</p>
+  </section>
+</main>
+<footer>
+  Safari Sidekick is free and open source under the MIT licence. It is an independent project, not made or endorsed by Anthropic or Apple.
+  <a href="https://github.com/philipvox/safari-mcp/issues">Report a problem</a>.
+</footer>
+<script>
+  document.getElementById('copy').addEventListener('click', function () {
+    var b = this;
+    navigator.clipboard.writeText(document.getElementById('brew').textContent).then(function () {
+      b.textContent = 'Copied';
+      setTimeout(function () { b.textContent = 'Copy'; }, 1500);
+    });
+  });
+</script>
+</body>
+</html>

@@ -10,7 +10,7 @@ This is an independent project. It is not made or endorsed by Anthropic or Apple
 
 ## The Mac app
 
-If you do not use a terminal, download **Safari Sidekick** from the [releases page](https://github.com/philipvox/safari-mcp/releases), unzip it, and drag it to your Applications folder. It is the same chat as below in its own window, with everything it needs inside. It runs on Macs with Apple silicon and macOS 13 or newer.
+If you do not use a terminal, download **Safari Sidekick** from [its page](https://philipvox.github.io/safari-mcp/), unzip it, and drag it to your Applications folder. With Homebrew, run `brew install --cask philipvox/tap/safari-sidekick`. It is the same chat as below in its own window, with everything it needs inside. It runs on Macs with Apple silicon and macOS 13 or newer.
 
 The first time you open it, it walks you through three things:
 
@@ -224,6 +224,8 @@ How the pieces fit:
 - `src/chat.js`, `src/chat.html`: the chat server and page
 - `app/`: the Mac app, a small Swift window around the chat page, with Node and this engine inside
 - `app/extension/`: the Safari extension inside the app, a toolbar button that opens it
+- `app/homebrew/`: the Homebrew recipe, copied to github.com/philipvox/homebrew-tap on each release
+- `docs/`: the download page, published with GitHub Pages
 - `src/png.js`, `src/gif.js`: image decoding, scaling and GIF encoding without native modules
 
 ## Licence
