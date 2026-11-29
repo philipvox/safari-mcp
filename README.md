@@ -169,6 +169,8 @@ The chat page is served from `127.0.0.1` on a random port and needs a one-time t
 
 Each session gets its own Safari window, the way Claude in Chrome gets its own tab group. The window uses your normal Safari profile, so sites you are signed in to stay signed in. Your other windows and tabs are never touched.
 
+While Claude acts on a page, a "Claude is working here" bar shows at the top of it, with a soft glow around the page. Press its Stop button to stop Claude at its next step. The bar is left out of what Claude reads, clicks and screenshots.
+
 The window opens behind whatever you are working in. The server never brings Safari to the front and never takes keyboard focus, so you can keep working while Claude uses the browser.
 
 ### Keep a corner of the window visible
@@ -276,6 +278,7 @@ Set these as environment variables on the server (for Claude Code: `claude mcp a
 | `SAFARI_MCP_FOREGROUND=auto` | Allow bringing Safari forward briefly when a screenshot needs it |
 | `SAFARI_MCP_WINDOW_SIZE` | Size of the session window. Default: `1280x900` |
 | `SAFARI_MCP_ALLOW_FILE_URLS=1` | Allow `file:` URLs |
+| `SAFARI_MCP_INDICATOR=0` | Do not show the "Claude is working here" bar on pages Claude is using |
 
 ## Troubleshooting
 

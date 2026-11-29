@@ -33,7 +33,7 @@ export class Session {
     }
     this.allow = list(env.SAFARI_MCP_ALLOWED_DOMAINS);
     this.block = list(env.SAFARI_MCP_BLOCKED_DOMAINS);
-    this.cfg = { dialogs: env.SAFARI_MCP_DIALOGS === 'accept' ? 'accept' : 'dismiss' };
+    this.cfg = { dialogs: env.SAFARI_MCP_DIALOGS === 'accept' ? 'accept' : 'dismiss', indicator: env.SAFARI_MCP_INDICATOR !== '0' };
     this.size = (env.SAFARI_MCP_WINDOW_SIZE || '1280x900').split('x').map(Number);
     const pos = String(env.SAFARI_MCP_WINDOW_POS || '').split(',').map(Number);
     this.place = { x: pos.length === 2 && pos.every(Number.isFinite) ? pos[0] : -1, y: pos.length === 2 && pos.every(Number.isFinite) ? pos[1] : -1, keepFront: Number(env.SAFARI_MCP_KEEP_FRONT) || 0 };
@@ -388,6 +388,10 @@ export class Session {
       paint = await this.op(tabId, 'painted', { wait: 2500 });
     }
     stale = !paint.painted;
+    // Keep the "working here" bar out of the picture.
+    if (this.cfg.indicator) {
+      try { await this.op(tabId, 'quiet', { ms: 4000 }); await this.op(tabId, 'painted', { wait: 400 }); } catch {}
+    }
     const bounds = await safari.windowBounds(this.state.windowId);
     const file = join(scratchDir(), `cap-${process.pid}-${++this.job}.png`);
     let buf;

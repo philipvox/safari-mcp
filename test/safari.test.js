@@ -209,6 +209,33 @@ test('click by coordinate reaches shadow DOM', { skip }, async () => {
   assert.equal(await js("document.getElementById('shadowout').textContent"), 'shadow clicked');
 });
 
+test('the "working here" bar shows, stays out of the way, and Stop stops the next step', { skip }, async () => {
+  await good('navigate', { url: base + '/', tabId: tab });
+  const shown = await js("var h = document.querySelector('[data-safari-sidekick]'); h ? getComputedStyle(h).display : 'missing'");
+  assert.match(shown, /block/, 'the bar is on the page after an action');
+  // Page reading and find do not see it.
+  const page = await good('read_page', { tabId: tab });
+  assert.ok(!/working here|Stop Claude/.test(page.text), 'read_page leaves the bar out');
+  const found = await call('find', { query: 'Stop Claude button', tabId: tab });
+  assert.ok(!/Stop Claude/.test(found.text), 'find leaves the bar out');
+  // A click aimed where the bar sits reaches the page underneath.
+  await js("var b = document.createElement('button'); b.id = 'under'; b.textContent = 'under'; b.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:80px;z-index:1'; b.onclick = function () { window.__under = (window.__under || 0) + 1 }; document.body.appendChild(b); 1");
+  const w = Number(await js('innerWidth'));
+  await good('computer', { action: 'left_click', coordinate: [Math.round(w / 2), 12], tabId: tab });
+  assert.match(await js('String(window.__under)'), /1/, 'the click went to the page, not the bar');
+  // Screenshots: the bar is hidden while the picture is taken.
+  await s.op(tab, 'quiet', { ms: 3000 });
+  const t = await s.tab(tab);
+  assert.match(await s.raw(t, "getComputedStyle(document.querySelector('[data-safari-sidekick]')).display"), /none/);
+  // Stop: the next step is refused with a message for the model, and the one after works.
+  await s.raw(t, 'window.__smcp.stopRequested = true; "ok"');
+  const stopped = await call('javascript_tool', { action: 'javascript_exec', text: '1 + 1', tabId: tab });
+  assert.ok(stopped.isError, 'the step after Stop fails');
+  assert.match(stopped.text, /pressed Stop/);
+  assert.match(await js('2 + 2'), /4/);
+  await js("document.getElementById('under').remove(); 1");
+});
+
 test('confirm dialogs are declined and reported', { skip }, async () => {
   const r = await click(await refOf('ask to confirm button'));
   assert.match(r.text, /confirm\("Are you sure\?"\) was answered automatically with false/);

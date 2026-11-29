@@ -25,6 +25,13 @@ export function pageRuntime(tabId, cfg) {
   function fail(msg) { var e = new Error(msg); e.smcp = true; return e; }
   S.call = function (id, fn) {
     try {
+      // The user pressed Stop on the bar: refuse this step, so the model stops and reports.
+      if (S.stopRequested) {
+        S.stopRequested = false;
+        S.badgeDone();
+        return JSON.stringify({ e: 'The user pressed Stop on the page. Stop what you are doing now, and tell them what you did so far.' });
+      }
+      S.working();
       var r = fn(S);
       if (r && typeof r.then === 'function') {
         S.jobs[id] = { p: 1 };
@@ -50,6 +57,88 @@ export function pageRuntime(tabId, cfg) {
       c.port2.postMessage(0);
     });
   }
+
+  // ---------- "Claude is working here" bar ----------
+  // A bar at the top of the page and a glow around it while the model acts on this tab. It lives
+  // in a closed shadow root, built with DOM calls only (no innerHTML or <style>), so page scripts
+  // cannot reach it and strict CSP pages still show it. It never takes pointer hits from the
+  // model's own clicks, is left out of page reading, and is hidden for screenshots.
+  S.badge = null;
+  S.quietUntil = 0;
+  S.stopRequested = false;
+  var CLAY = '#c96442';
+  function css(el, props) { for (var k in props) el.style.setProperty(k, props[k], 'important'); return el; }
+  function buildBadge() {
+    var host = document.createElement('div');
+    host.setAttribute('data-safari-sidekick', '');
+    host.setAttribute('aria-hidden', 'false');
+    css(host, { all: 'initial', position: 'fixed', inset: '0', 'z-index': '2147483647', 'pointer-events': 'none', display: 'block' });
+    var root = host.attachShadow({ mode: 'closed' });
+    var glow = css(document.createElement('div'), {
+      position: 'fixed', inset: '0', 'pointer-events': 'none',
+      'box-shadow': 'inset 0 0 0 2px ' + CLAY + ', inset 0 0 24px rgba(201, 100, 66, 0.35)'
+    });
+    var bar = css(document.createElement('div'), {
+      position: 'fixed', top: '0', left: '50%', transform: 'translateX(-50%)', display: 'flex', 'align-items': 'center',
+      gap: '10px', padding: '9px 10px 9px 16px', background: CLAY, color: '#ffffff', 'border-radius': '0 0 14px 14px',
+      'box-shadow': '0 6px 20px rgba(0, 0, 0, 0.22)', font: '600 14px/1.2 -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif',
+      'letter-spacing': '0', 'white-space': 'nowrap', 'pointer-events': 'none', 'user-select': 'none'
+    });
+    bar.setAttribute('role', 'status');
+    var ns = 'http://www.w3.org/2000/svg';
+    var icon = document.createElementNS(ns, 'svg');
+    icon.setAttribute('viewBox', '0 0 16 16'); icon.setAttribute('width', '16'); icon.setAttribute('height', '16'); icon.setAttribute('aria-hidden', 'true');
+    var arrow = document.createElementNS(ns, 'path');
+    arrow.setAttribute('d', 'M4 1.5v11.2l2.9-2.6 1.9 4.3 2-0.9-1.9-4.2 3.9-0.2z');
+    arrow.setAttribute('fill', '#ffffff');
+    icon.appendChild(arrow);
+    var label = document.createElement('span');
+    label.textContent = 'Claude is working here';
+    var stop = css(document.createElement('button'), {
+      all: 'unset', 'pointer-events': 'auto', cursor: 'pointer', display: 'inline-flex', 'align-items': 'center', gap: '6px',
+      padding: '5px 10px', 'border-radius': '8px', background: 'rgba(0, 0, 0, 0.18)', color: '#ffffff', font: '600 13px/1 -apple-system, BlinkMacSystemFont, sans-serif'
+    });
+    stop.type = 'button';
+    stop.title = 'Stop Claude';
+    stop.setAttribute('aria-label', 'Stop Claude');
+    var sq = css(document.createElement('span'), { display: 'inline-block', width: '9px', height: '9px', background: '#ffffff', 'border-radius': '2px' });
+    var st = document.createElement('span');
+    st.textContent = 'Stop';
+    stop.appendChild(sq); stop.appendChild(st);
+    stop.addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      S.stopRequested = true;
+      label.textContent = 'Stopping';
+      css(stop, { display: 'none' });
+    }, true);
+    bar.appendChild(icon); bar.appendChild(label); bar.appendChild(stop);
+    root.appendChild(glow); root.appendChild(bar);
+    return { host: host, label: label, stop: stop, timer: 0 };
+  }
+  S.working = function () {
+    if (S.cfg.indicator === false || Date.now() < S.quietUntil) return;
+    try {
+      if (!S.badge) S.badge = buildBadge();
+      var b = S.badge;
+      if (!b.host.isConnected) (document.documentElement || document.body).appendChild(b.host);
+      if (!S.stopRequested) { b.label.textContent = 'Claude is working here'; css(b.stop, { display: 'inline-flex' }); }
+      css(b.host, { display: 'block' });
+      clearTimeout(b.timer);
+      // There is no "finished" signal from the model, so the bar leaves after a quiet spell.
+      b.timer = setTimeout(S.badgeDone, 12000);
+    } catch (e) {}
+  };
+  S.badgeDone = function () {
+    if (S.badge) { clearTimeout(S.badge.timer); css(S.badge.host, { display: 'none' }); }
+  };
+  // Screenshots should show the page, not the bar: hide it for a moment.
+  S.ops.quiet = function (a) {
+    S.quietUntil = Date.now() + (a.ms || 4000);
+    if (S.badge) css(S.badge.host, { display: 'none' });
+    return true;
+  };
+  S.ops.badgeDone = function () { S.badgeDone(); return true; };
+  function isBadge(el) { return !!(S.badge && el === S.badge.host); }
 
   // ---------- value display (javascript_tool) ----------
   S.show = function (v) {
@@ -382,7 +471,7 @@ export function pageRuntime(tabId, cfg) {
     var start = a.refId ? S.el(a.refId) : document.body || document.documentElement;
     function walk(el, depth, textTaken) {
       var tag = el.tagName.toUpperCase();
-      if (SKIP[tag]) return;
+      if (SKIP[tag] || isBadge(el)) return;
       var st = styleOf(el);
       if (st && st.display === 'none') return;
       if (el.getAttribute('aria-hidden') === 'true' && onlyInteractive) return;
@@ -468,7 +557,7 @@ export function pageRuntime(tabId, cfg) {
     var all = [];
     (function collect(el) {
       var tag = el.tagName.toUpperCase();
-      if (SKIP[tag]) return;
+      if (SKIP[tag] || isBadge(el)) return;
       all.push(el);
       var kids = childrenOf(el);
       for (var i = 0; i < kids.length; i++) collect(kids[i]);
@@ -530,7 +619,11 @@ export function pageRuntime(tabId, cfg) {
 
   // ---------- pointer ----------
   function deepFromPoint(x, y) {
+    // The bar's Stop button is the only part that takes pointer hits; keep it out of the model's own.
+    var hide = S.badge && S.badge.host.isConnected;
+    if (hide) S.badge.host.style.setProperty('visibility', 'hidden', 'important');
     var doc = document, el = doc.elementFromPoint(x, y), ox = 0, oy = 0;
+    if (hide) S.badge.host.style.removeProperty('visibility');
     for (var guard = 0; el && guard < 20; guard++) {
       if (el.shadowRoot && el.shadowRoot.elementFromPoint) {
         var inner = el.shadowRoot.elementFromPoint(x - ox, y - oy);

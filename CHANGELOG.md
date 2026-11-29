@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.2 (beta)
+
+- While Claude acts on a page, a "Claude is working here" bar shows at the top of it, with a glow around the page. Its Stop button stops Claude at the next step. The bar is never part of what Claude reads, clicks or screenshots, and it leaves when Claude finishes. Turn it off with `SAFARI_MCP_INDICATOR=0`.
+
 ## 0.7.1 (beta)
 
 - The sign-in step is now "Use your Claude Code sign-in", and says plainly that you sign in to Anthropic's own Claude Code, with your own account, for your own use.

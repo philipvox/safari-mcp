@@ -361,6 +361,15 @@ export async function startChat({ port = 0, open = true, model, profile, app = f
     return { page, tabId: null };
   }
 
+  // Claude has finished: take the "working here" bar off the tabs it used, without waiting for it to fade.
+  function clearBars() {
+    const s = ownSession();
+    if (!s.state.windowId) return;
+    for (const t of s.state.tabs) {
+      safari.doJS(s.state.windowId, t.index, 'window.__smcp && window.__smcp.badgeDone ? (window.__smcp.badgeDone(), "ok") : "none"').catch(() => {});
+    }
+  }
+
   async function send(text, opts = {}) {
     busy = true;
     state.tools = {};
@@ -393,6 +402,7 @@ export async function startChat({ port = 0, open = true, model, profile, app = f
       busy = false;
       child = null;
       emit(ev);
+      clearBars();
     };
     child.stdout.on('data', (d) => {
       buf += d;
