@@ -20,6 +20,8 @@ The first time you open it, it walks you through three things:
 
 After that, type what you want done. Safari opens beside the app and Claude works in it.
 
+The app also has an optional Safari toolbar button that opens it. To add it, choose **Add Toolbar Button to Safari…** from the Safari Sidekick menu, or open Safari's Settings, click Extensions, and tick Safari Sidekick. The button asks for no access to websites.
+
 To build the app yourself, run `app/build.sh`. It needs the Xcode command line tools and an official Node build.
 
 ## Requirements
@@ -221,6 +223,7 @@ How the pieces fit:
 - `src/cli.js`, `src/agent.js`: the command line and the `run` command
 - `src/chat.js`, `src/chat.html`: the chat server and page
 - `app/`: the Mac app, a small Swift window around the chat page, with Node and this engine inside
+- `app/extension/`: the Safari extension inside the app, a toolbar button that opens it
 - `src/png.js`, `src/gif.js`: image decoding, scaling and GIF encoding without native modules
 
 ## Licence

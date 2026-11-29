@@ -1,4 +1,6 @@
-// Draws the app icon: a clay tile with a pale pointer. Usage: swift icon.swift out.png
+// Draws the app icon: a clay tile with a pale pointer. Usage: swift icon.swift out.png [toolbar]
+// With "toolbar", the pointer is cut out of the tile instead, so the icon still reads if Safari
+// draws it as a one-colour template.
 import AppKit
 let size = 1024.0
 let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(size), pixelsHigh: Int(size), bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
@@ -15,7 +17,12 @@ p.close()
 p.lineJoinStyle = .round
 p.lineWidth = 36
 let pale = NSColor(srgbRed: 0xfa / 255, green: 0xf9 / 255, blue: 0xf5 / 255, alpha: 1)
-pale.setFill(); pale.setStroke()
+if CommandLine.arguments.count > 2 && CommandLine.arguments[2] == "toolbar" {
+    NSGraphicsContext.current!.compositingOperation = .clear
+    NSColor.black.setFill(); NSColor.black.setStroke()
+} else {
+    pale.setFill(); pale.setStroke()
+}
 p.fill(); p.stroke()
 NSGraphicsContext.current = nil
 try! rep.representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: CommandLine.arguments[1]))

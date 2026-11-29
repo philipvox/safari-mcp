@@ -1,6 +1,7 @@
 // Safari Sidekick: a small Mac app that hosts the safari-mcp chat page in its own window.
 // It starts the bundled engine (Node) and shows the page it serves. Setup happens in the page.
 import AppKit
+import SafariServices
 import Security
 import WebKit
 
@@ -176,6 +177,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+
+    // The toolbar button opens the app again while it runs. Bring the window back if it was minimized.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        if window.isMiniaturized { window.deminiaturize(nil) }
+        window.makeKeyAndOrderFront(nil)
+        return true
+    }
+
+    // Opens Safari's settings at this app's extension, where the toolbar button is switched on.
+    @objc func showExtension(_ sender: Any?) {
+        SFSafariApplication.showPreferencesForExtension(withIdentifier: bundleID + ".extension") { [weak self] error in
+            guard let error else { return }
+            DispatchQueue.main.async { self?.fail("Safari could not show the extension: \(error.localizedDescription)") }
+        }
+    }
     func applicationWillTerminate(_ note: Notification) { engine.stop() }
 
     func fail(_ text: String) {
@@ -229,6 +245,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         let appItem = NSMenuItem(), app = NSMenu()
         app.addItem(withTitle: "About Safari Sidekick", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
         app.addItem(.separator())
+        let ext = NSMenuItem(title: "Add Toolbar Button to Safari…", action: #selector(showExtension(_:)), keyEquivalent: "")
+        ext.target = self
+        app.addItem(ext)
         let remove = NSMenuItem(title: "Remove API Key…", action: #selector(removeKey(_:)), keyEquivalent: "")
         remove.target = self
         app.addItem(remove)
