@@ -1,6 +1,6 @@
 cask "safari-sidekick" do
-  version "0.5.0"
-  sha256 "233cc2cdee28377752149da2fd87ad4cd22cb5feed351a9dd47a16123fd480bb"
+  version "0.6.0"
+  sha256 ""
 
   url "https://github.com/philipvox/safari-mcp/releases/download/v#{version}/Safari-Sidekick-#{version}.zip"
   name "Safari Sidekick"
