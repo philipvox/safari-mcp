@@ -67,9 +67,34 @@ export class Session {
   }
 
   // ---------- tab bookkeeping ----------
+  // Work in a tab of the user's own window (the chat's "this page"). Only the tabs listed here are
+  // the session's: the user's other tabs are never listed, read or closed.
+  adopt(windowId, tab) {
+    // Remember the session's own window, so leave() can go back to it.
+    if (!this.state.adopted) this.state.home = { windowId: this.state.windowId, tabs: this.state.tabs };
+    this.state.windowId = windowId;
+    this.state.adopted = true;
+    this.state.count = 0;
+    this.state.tabs = [{ id: this.state.nextId++, index: tab.index, url: tab.url || '', title: tab.title || '', own: false }];
+    this.save();
+    return this.state.tabs[0];
+  }
+
+  leave() {
+    if (!this.state.adopted) return;
+    const home = this.state.home || {};
+    this.state.windowId = home.windowId || null;
+    this.state.tabs = home.tabs || [];
+    this.state.adopted = false;
+    delete this.state.home;
+    this.save();
+  }
+
   reset() {
+    if (this.state.adopted) { this.leave(); if (this.state.windowId) return; }
     this.state.windowId = null;
     this.state.tabs = [];
+    this.state.adopted = false;
     this.save();
   }
 
@@ -78,6 +103,13 @@ export class Session {
     if (!s.windowId) { s.tabs = []; return s.tabs; }
     const info = await safari.listTabs(s.windowId);
     if (!info) { this.reset(); return s.tabs; }
+    if (s.adopted) {
+      s.tabs = followTabs(s.tabs, info.tabs, s.count || info.tabs.length);
+      s.count = info.tabs.length;
+      if (!s.tabs.length) this.reset();
+      this.save();
+      return s.tabs;
+    }
     if (info.tabs.length !== s.tabs.length) await this.reconcile(info);
     else s.tabs.forEach((t, i) => Object.assign(t, info.tabs[i]));
     this.save();
@@ -134,7 +166,13 @@ export class Session {
       return this.state.tabs[0];
     }
     const index = await safari.newTab(this.state.windowId);
-    const tab = { id: this.state.nextId++, index, url: 'about:blank', title: '' };
+    const tab = { id: this.state.nextId++, index, url: 'about:blank', title: '', own: true };
+    if (this.state.adopted) {
+      this.state.tabs.push(tab);
+      this.state.count = 0;
+      await this.sync();
+      return this.state.tabs.find((t) => t.id === tab.id) || tab;
+    }
     await this.sync();
     if (this.state.tabs.length === index - 1) this.state.tabs.push(tab);
     else if (!this.state.tabs.find((t) => t.index === index)) this.state.tabs.push(tab);
@@ -145,6 +183,7 @@ export class Session {
 
   async closeTab(tabId) {
     const t = await this.tab(tabId);
+    if (this.state.adopted && !t.own) throw new ToolError(`Tab ${t.id} is the user's own tab. Leave it open.`);
     const last = this.state.tabs.length === 1;
     await safari.closeTab(this.state.windowId, t.index);
     if (last) this.reset();
@@ -190,6 +229,8 @@ export class Session {
   // Runs fnSource (a function taking the runtime object) in the tab and returns its JSON result.
   // Resolves to { __navigated: true } if the page was replaced before a pending result came back.
   async page(tabId, fnSource, { timeout = 30000 } = {}) {
+    // In the user's window, tabs can move at any time, so locate the tab again before each step.
+    if (this.state.adopted) await this.sync();
     let t = await this.tab(tabId);
     const id = `j${process.pid}_${++this.job}`;
     const src =
@@ -197,7 +238,7 @@ export class Session {
       `${this.guardSource()}window.__smcp.call(${JSON.stringify(id)}, ${fnSource})`;
     let out;
     try {
-      out = await this.raw(t, src, this.state.tabs.length);
+      out = await this.raw(t, src, this.state.adopted ? 0 : this.state.tabs.length);
     } catch (e) {
       if (e.code !== 'COUNT') throw this.friendly(e);
       await this.sync();
@@ -330,11 +371,12 @@ export class Session {
     // changes neither focus nor window order. Raising the window is opt-in.
     let restore = null, stale = false;
     let paint = await this.op(tabId, 'painted', { wait: 400 });
-    if (!paint.painted) {
+    // Never move the user's own window.
+    if (!paint.painted && !this.state.adopted) {
       const r = await safari.reveal(this.state.windowId);
       if (r.state === 'moved' || r.state === 'visible') paint = await this.op(tabId, 'painted', { wait: 1500 });
     }
-    if (!paint.painted && this.foreground === 'auto') {
+    if (!paint.painted && this.foreground === 'auto' && !this.state.adopted) {
       try {
         const front = (await run('/usr/bin/osascript', ['-l', 'JavaScript', '-e',
           'ObjC.import("AppKit"); $.NSWorkspace.sharedWorkspace.frontmostApplication.bundleIdentifier.js'], { timeout: 10000 })).stdout.trim();
@@ -455,6 +497,25 @@ export class Session {
   dispose() {
     if (!this.persistent) { try { rmSync(scratchDir(), { recursive: true, force: true }); } catch {} }
   }
+}
+
+// Follows the session's tabs in the user's window after tabs were opened, closed or moved.
+// A tab keeps its place if its address is unchanged there. Otherwise it is looked for by address
+// elsewhere. If it is not found and the tab count is unchanged, it navigated in place. If the count
+// changed too, it is dropped, so a step never lands in a tab the user did not mean.
+export function followTabs(mine, now, before) {
+  const out = [];
+  const taken = new Set();
+  for (const t of mine) {
+    const here = now.find((x) => x.index === t.index);
+    let found = here && here.url === t.url && !taken.has(here.index) ? here : null;
+    if (!found) found = now.find((x) => x.url === t.url && x.url && !taken.has(x.index)) || null;
+    if (!found && here && now.length === before && !taken.has(here.index)) found = here;
+    if (!found) continue;
+    taken.add(found.index);
+    out.push({ ...t, index: found.index, url: found.url, title: found.title });
+  }
+  return out;
 }
 
 function parse(out) {

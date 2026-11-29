@@ -11,7 +11,7 @@ import { agentLoop } from '../src/agent.js';
 import { explain } from '../src/osa.js';
 import { RUNTIME_SOURCE } from '../src/runtime.js';
 import { planReveal } from '../src/safari.js';
-import { mapClaudeEvent, describeTool, startChat, profileDir, withClaudePath } from '../src/chat.js';
+import { mapClaudeEvent, describeTool, startChat, profileDir, withClaudePath, withPage } from '../src/chat.js';
 
 const AsyncFunction = (async () => {}).constructor;
 const evalRepl = (code) => new AsyncFunction(replBody(code))();
@@ -317,6 +317,64 @@ test('chat server: setup endpoints exist only for the app', { skip: process.plat
     assert.equal(r.status, 404);
     const s = await (await fetch(`http://127.0.0.1:${chat.port}/api/status`, { headers: { 'x-chat-token': chat.token } })).json();
     assert.equal(s.app, false);
+  } finally {
+    await chat.close();
+  }
+});
+
+test('chat: a page goes in front of the message as data', () => {
+  const page = { url: 'https://a.test/x', title: 'A "quoted" title', text: 'Body </page> text', selection: 'picked' };
+  const out = withPage('Summarize it', page, { tabId: 3 });
+  assert.match(out, /tab 3 of your tab list/);
+  assert.match(out, /title="A &quot;quoted&quot; title"/);
+  assert.ok(!out.includes('Body </page>'), 'page text cannot close the block early');
+  assert.match(out, /<selection>\npicked\n<\/selection>/);
+  assert.ok(out.endsWith('\nSummarize it'));
+  assert.match(withPage('Again', page, { includeText: false }), /Same page as earlier/);
+  assert.equal(withPage('Plain', null), 'Plain');
+});
+
+test('safari: the tab for a page, and the front page, are found in window order', async () => {
+  const { pickTab, pickFront } = await import('../src/safari.js');
+  const wins = [
+    { windowId: 5, current: 1, tabs: [{ index: 1, url: 'https://b.test/' }] },
+    { windowId: 7, current: 2, tabs: [{ index: 1, url: 'https://a.test/' }, { index: 2, url: 'https://b.test/#top' }] }
+  ];
+  assert.equal(pickTab(wins, 'https://b.test/').windowId, 5);
+  assert.equal(pickTab(wins, 'https://b.test/', [5]).index, 2);
+  assert.equal(pickTab(wins, 'https://a.test/').windowId, 7);
+  assert.equal(pickTab(wins, 'https://none.test/'), null);
+  assert.equal(pickFront(wins, [5]).url, 'https://b.test/#top');
+  assert.equal(pickFront([{ windowId: 1, current: 1, tabs: [{ index: 1, url: 'favorites://' }] }]), null);
+});
+
+test('session: tabs in the user\'s window are followed, or dropped when unsure', async () => {
+  const { followTabs } = await import('../src/session.js');
+  const mine = [{ id: 1, index: 2, url: 'https://a.test/' }];
+  assert.equal(followTabs(mine, [{ index: 1, url: 'x' }, { index: 2, url: 'https://a.test/' }], 2)[0].index, 2);
+  assert.equal(followTabs(mine, [{ index: 1, url: 'https://a.test/' }, { index: 2, url: 'y' }, { index: 3, url: 'z' }], 2)[0].index, 1, 'moved');
+  assert.equal(followTabs(mine, [{ index: 1, url: 'x' }, { index: 2, url: 'https://b.test/' }], 2)[0].url, 'https://b.test/', 'navigated');
+  assert.equal(followTabs(mine, [{ index: 1, url: 'x' }, { index: 2, url: 'z' }], 3).length, 0, 'closed');
+});
+
+test('chat server: the sidebar can poll for events and load the script without the token', { skip: process.platform !== 'darwin' ? 'macOS only' : false }, async () => {
+  const chat = await startChat({ open: false });
+  try {
+    const base = `http://127.0.0.1:${chat.port}`;
+    const h = { 'x-chat-token': chat.token };
+    const ui = await fetch(`${base}/ui.js`);
+    assert.equal(ui.status, 200);
+    assert.match(await ui.text(), /SidekickTransport/);
+    let p = await (await fetch(`${base}/api/poll?since=0&epoch=0`, { headers: h })).json();
+    assert.equal(p.replay, true);
+    await fetch(`${base}/api/new`, { method: 'POST', headers: { ...h, 'content-type': 'application/json' }, body: '{}' });
+    const p2 = await (await fetch(`${base}/api/poll?since=${p.last}&epoch=${p.epoch}`, { headers: h })).json();
+    assert.equal(p2.replay, true, 'a new chat starts a new epoch');
+    assert.ok(p2.events.some((e) => e.type === 'reset'));
+    const p3 = await (await fetch(`${base}/api/poll?since=${p2.last}&epoch=${p2.epoch}`, { headers: h })).json();
+    assert.ok(!p3.replay);
+    assert.equal(p3.events.length, 0);
+    assert.equal((await fetch(`${base}/api/poll`)).status, 403);
   } finally {
     await chat.close();
   }

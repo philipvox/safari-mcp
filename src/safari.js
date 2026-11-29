@@ -76,6 +76,66 @@ export async function listTabs(windowId) {
   return { current, tabs };
 }
 
+const ALL_TABS = `
+on run argv
+  set sep to (character id 9)
+  set out to ""
+  tell application "Safari"
+    repeat with w in windows
+      try
+        set out to out & "W" & sep & (id of w) & sep & (index of current tab of w) & linefeed
+        repeat with t in tabs of w
+          set u to URL of t
+          if u is missing value then set u to ""
+          set nm to name of t
+          if nm is missing value then set nm to ""
+          set out to out & "T" & sep & (index of t) & sep & u & sep & nm & linefeed
+        end repeat
+      end try
+    end repeat
+  end tell
+  return out
+end run`;
+
+// Every Safari window, front to back: [{ windowId, current, tabs: [{index,url,title}] }].
+export async function allTabs() {
+  const out = await osa(ALL_TABS);
+  const wins = [];
+  for (const line of out.split('\n')) {
+    let m;
+    if ((m = line.match(/^W\t(\d+)\t(\d+)$/))) wins.push({ windowId: Number(m[1]), current: Number(m[2]), tabs: [] });
+    else if ((m = line.match(/^T\t(\d+)\t([^\t]*)\t(.*)$/)) && wins.length) wins[wins.length - 1].tabs.push({ index: Number(m[1]), url: m[2], title: m[3] });
+  }
+  return wins;
+}
+
+const web = (u) => /^https?:/i.test(u || '');
+const sameURL = (a, b) => String(a || '').replace(/#.*$/, '') === String(b || '').replace(/#.*$/, '');
+
+// The tab showing url, preferring the frontmost window's current tab. Windows in skip are ignored.
+export function pickTab(wins, url, skip = []) {
+  const usable = wins.filter((w) => !skip.includes(w.windowId));
+  for (const w of usable) {
+    const t = w.tabs.find((x) => x.index === w.current);
+    if (t && sameURL(t.url, url)) return { windowId: w.windowId, ...t };
+  }
+  for (const w of usable) {
+    const t = w.tabs.find((x) => sameURL(x.url, url));
+    if (t) return { windowId: w.windowId, ...t };
+  }
+  return null;
+}
+
+// The web page in the frontmost window that is not in skip.
+export function pickFront(wins, skip = []) {
+  for (const w of wins) {
+    if (skip.includes(w.windowId)) continue;
+    const t = w.tabs.find((x) => x.index === w.current);
+    if (t && web(t.url)) return { windowId: w.windowId, ...t };
+  }
+  return null;
+}
+
 const NEW_WINDOW = `
 on run argv
   set w to (item 1 of argv) as integer

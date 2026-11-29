@@ -10,6 +10,9 @@ NODE="${NODE_BINARY:-$(command -v node)}"
 ARCH="$(lipo -archs "$NODE")"
 VERSION="$("$NODE" -p "require('./package.json').version")"
 SIGN="${SIGN_ID:--}"
+# The app and its Safari extension share a folder through this app group. It must start with the team ID.
+TEAM_ID="${TEAM_ID:-DX7MCA54J8}"
+APPGROUP="$TEAM_ID.com.philipglenn.safarisidekick"
 
 rm -rf "$APP" build/icon.iconset
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Helpers" "$APP/Contents/Resources/engine"
@@ -34,14 +37,20 @@ for a in $ARCH; do
 done
 lipo -create "${TARGETS[@]}" -output "$EXT/Contents/MacOS/SidekickExtension"
 rm -f "${TARGETS[@]}"
-sed "s/__VERSION__/$VERSION/g" app/extension/Info.plist > "$EXT/Contents/Info.plist"
+sed -e "s/__VERSION__/$VERSION/g" -e "s/__APPGROUP__/$APPGROUP/g" app/extension/Info.plist > "$EXT/Contents/Info.plist"
 cp -R app/extension/web/ "$EXT/Contents/Resources/"
+# The panel is the chat page, with a transport that goes through the extension.
+sed 's#<script src="ui.js"></script>#<script src="transport.js"></script>\
+<script src="ui.js"></script>#' src/chat.html > "$EXT/Contents/Resources/sidebar.html"
+cp src/chat-ui.js "$EXT/Contents/Resources/ui.js"
 sed -i '' "s/__VERSION__/$VERSION/g" "$EXT/Contents/Resources/manifest.json"
 
 cp "$NODE" "$APP/Contents/Helpers/node"
 chmod 755 "$APP/Contents/Helpers/node"
 cp -R bin src package.json LICENSE "$APP/Contents/Resources/engine/"
-sed "s/__VERSION__/$VERSION/g" app/Info.plist > "$APP/Contents/Info.plist"
+sed -e "s/__VERSION__/$VERSION/g" -e "s/__APPGROUP__/$APPGROUP/g" app/Info.plist > "$APP/Contents/Info.plist"
+sed "s/__APPGROUP__/$APPGROUP/g" app/app.entitlements > build/app.entitlements
+sed "s/__APPGROUP__/$APPGROUP/g" app/extension/extension.entitlements > build/extension.entitlements
 
 swift app/icon.swift build/icon-1024.png
 mkdir build/icon.iconset
@@ -59,8 +68,8 @@ rm -rf build/icon.iconset build/icon-1024.png build/toolbar-1024.png
 
 OPTS=(--force --options runtime)
 [ "$SIGN" != "-" ] && OPTS+=(--timestamp)
-codesign "${OPTS[@]}" --entitlements app/extension/extension.entitlements -s "$SIGN" "$EXT"
+codesign "${OPTS[@]}" --entitlements build/extension.entitlements -s "$SIGN" "$EXT"
 codesign "${OPTS[@]}" --entitlements app/node.entitlements -s "$SIGN" "$APP/Contents/Helpers/node"
-codesign "${OPTS[@]}" --entitlements app/app.entitlements -s "$SIGN" "$APP"
+codesign "${OPTS[@]}" --entitlements build/app.entitlements -s "$SIGN" "$APP"
 codesign --verify --deep --strict "$APP"
 echo "Built $APP ($VERSION, $ARCH)"

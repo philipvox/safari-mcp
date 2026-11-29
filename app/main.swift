@@ -9,6 +9,24 @@ let bundleID = Bundle.main.bundleIdentifier ?? "com.philipglenn.safarisidekick"
 let environment = ProcessInfo.processInfo.environment
 // Used by the build's own checks: the window stays behind other apps and never takes focus.
 let testMode = environment["SIDEKICK_TEST"] == "1"
+// Started by the Safari panel: run the chat server without showing this window.
+let startHidden = CommandLine.arguments.contains("--background")
+let appGroup = Bundle.main.object(forInfoDictionaryKey: "SidekickAppGroup") as? String ?? ""
+
+// Where the Safari extension finds this app's chat server (shared with it through the app group).
+enum ServerFile {
+    static var url: URL? {
+        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroup)?.appendingPathComponent("server.json")
+    }
+    static func write(_ chat: URL) {
+        guard let file = url, let port = chat.port,
+              let token = URLComponents(url: chat, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "t" })?.value,
+              let data = try? JSONSerialization.data(withJSONObject: ["port": port, "token": token]) else { return }
+        try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        FileManager.default.createFile(atPath: file.path, contents: data, attributes: [.posixPermissions: 0o600])
+    }
+    static func remove() { if let file = url { try? FileManager.default.removeItem(at: file) } }
+}
 
 enum Keychain {
     static func query(_ account: String) -> [String: Any] {
@@ -163,13 +181,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         engine.onURL = { [weak self] url in
             self?.chatURL = url
             self?.web.load(URLRequest(url: url))
+            if !testMode { ServerFile.write(url) }
             if testMode, let path = environment["SIDEKICK_URL_FILE"] { try? url.absoluteString.write(toFile: path, atomically: true, encoding: .utf8) }
         }
         engine.onFailure = { [weak self] text in self?.fail(text) }
         engine.start()
 
-        if testMode {
-            window.orderBack(nil)
+        if testMode || startHidden {
+            if testMode { window.orderBack(nil) }
         } else {
             window.makeKeyAndOrderFront(nil)
             NSApp.activate(ignoringOtherApps: true)
@@ -192,7 +211,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
             DispatchQueue.main.async { self?.fail("Safari could not show the extension: \(error.localizedDescription)") }
         }
     }
-    func applicationWillTerminate(_ note: Notification) { engine.stop() }
+    func applicationWillTerminate(_ note: Notification) {
+        if !testMode { ServerFile.remove() }
+        engine.stop()
+    }
 
     func fail(_ text: String) {
         if testMode { FileHandle.standardError.write(Data((text + "\n").utf8)); return }

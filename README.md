@@ -21,6 +21,8 @@
 
 Tell Claude what you want done on the web. It opens the pages, reads them, clicks and fills in forms in a Safari window beside the chat, and tells you what it found. It uses your normal Safari, so it is signed in wherever you are.
 
+Or open it as a panel on the page you are reading. Ask about the page or the text you highlighted, and have Claude click, type and fill in forms right there.
+
 Safari Sidekick is a free Mac app for Macs with Apple silicon and macOS 13 or newer. It needs a Claude account (Pro or Max) or an Anthropic API key. It is an independent project, not made or endorsed by Anthropic or Apple.
 
 ## Install
@@ -70,11 +72,26 @@ After that, type what you want done. Safari opens beside the app and Claude work
 
 - **Claude plan:** what you ask uses your plan's normal limits. Sign-in happens on Anthropic's own page, and the app never sees your password.
 - **API key:** billed by Anthropic per use. The key stays in your keychain.
-- **Your browsing:** Claude works in its own Safari window and never touches your other windows and tabs. The pages it reads are sent to Claude as part of your conversation. It asks before it submits a form, sends a message, buys or deletes anything.
+- **Your browsing:** Claude works in its own Safari window, or in the tab you opened the panel on, and never touches your other tabs. The pages it reads are sent to Claude as part of your conversation. It asks before it submits a form, sends a message, buys or deletes anything.
 
-## Toolbar button
+## Ask about the page you are on
 
-<img src="docs/icon.png" width="20" height="20" alt="" align="left">&nbsp;The app includes an optional Safari toolbar button that opens it. Choose **Add Toolbar Button to Safari…** from the Safari Sidekick menu, or open Safari's Settings, click Extensions, and tick Safari Sidekick. The button has no access to any website.
+<img src="docs/sidebar.png" width="300" align="right" alt="The Safari Sidekick panel on example.com. The user asked what the highlighted words mean and to click the link. Claude explained, clicked Learn more, and reported the new page's title.">
+
+The app comes with a Safari toolbar button. Turn it on once: choose **Add Toolbar Button to Safari…** from the Safari Sidekick menu, or open Safari's Settings, click Extensions, and tick Safari Sidekick.
+
+Then click the button on any page. A panel opens on the right of the page:
+
+- The page goes with your message, so you can ask "summarize this" or "what does this clause mean" without copying anything.
+- Text you highlight on the page goes with it too.
+- Ask Claude to do something on the page, such as filling in a long form, and it works in that tab while you watch. It never closes your tab.
+- Click the button again, or the close button, to hide the panel. The conversation stays.
+
+The panel reads the page only when you click the button, and only that tab. The extension has no standing access to any website.
+
+In the app's own window, **Add current page** does the same with the page in your front Safari window.
+
+<br clear="right">
 
 ## For developers
 

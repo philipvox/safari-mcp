@@ -2,12 +2,13 @@
   "manifest_version": 3,
   "name": "Safari Sidekick",
   "version": "__VERSION__",
-  "description": "A toolbar button that opens Safari Sidekick, the app for asking Claude to do things in Safari.",
+  "description": "Ask Claude about the page you are on, or have it do things on the page for you.",
   "icons": { "48": "icons/icon-48.png", "96": "icons/icon-96.png", "128": "icons/icon-128.png", "256": "icons/icon-256.png", "512": "icons/icon-512.png" },
   "background": { "service_worker": "background.js" },
   "action": {
-    "default_title": "Open Safari Sidekick",
+    "default_title": "Safari Sidekick",
     "default_icon": { "16": "icons/toolbar-16.png", "19": "icons/toolbar-19.png", "32": "icons/toolbar-32.png", "38": "icons/toolbar-38.png" }
   },
-  "permissions": ["nativeMessaging"]
+  "permissions": ["nativeMessaging", "activeTab", "scripting"],
+  "web_accessible_resources": [{ "resources": ["sidebar.html", "ui.js", "transport.js"], "matches": ["<all_urls>"] }]
 }

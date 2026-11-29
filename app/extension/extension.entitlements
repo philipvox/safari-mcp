@@ -3,5 +3,7 @@
 <plist version="1.0">
 <dict>
   <key>com.apple.security.app-sandbox</key><true/>
+  <key>com.apple.security.network.client</key><true/>
+  <key>com.apple.security.application-groups</key><array><string>__APPGROUP__</string></array>
 </dict>
 </plist>

@@ -539,6 +539,7 @@ export const TOOLS = [
     },
     async run(s, a) {
       await s.tab(need(a, 'tabId'));
+      if (s.state.adopted) throw new ToolError('This tab is in the user\'s own Safari window, so it is not resized. Open a tab of your own with tabs_create_mcp to test sizes.');
       const w = Number(need(a, 'width')), h = Number(need(a, 'height'));
       if (!(w >= 200 && h >= 200 && w <= 8000 && h <= 8000)) throw new ToolError('width and height must be between 200 and 8000.');
       const b = await safari.windowBounds(s.state.windowId, w, h);
