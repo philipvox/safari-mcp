@@ -178,6 +178,7 @@
     if (s.profile) bits.push('profile ' + s.profile);
     $('account').textContent = bits.join(', ');
     $('account').title = s.account || '';
+    if (s.update) { $('update-version').textContent = s.update.version; $('update-link').href = s.update.url; $('update').hidden = false; }
     if (was) input.focus();
     return true;
   }

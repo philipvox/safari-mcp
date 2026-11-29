@@ -75,6 +75,7 @@ final class Engine {
         var env = environment
         // Show the Safari window when it opens, then hand focus back to this app.
         if !testMode { env["SAFARI_MCP_SHOW_FOR"] = bundleID }
+        env["SAFARI_MCP_HOST_APP"] = "Safari Sidekick"
         if let key = Keychain.get(keyAccount), !key.isEmpty { env["ANTHROPIC_API_KEY"] = key }
         p.environment = env
         let out = Pipe(), input = Pipe()
@@ -247,6 +248,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         return nil
     }
 
+    // Screenshots need Screen Recording permission. Asking adds the app to the list in System Settings.
+    @objc func allowScreenshots(_ sender: Any?) {
+        if CGPreflightScreenCaptureAccess() {
+            let a = NSAlert()
+            a.messageText = "Screenshots are already allowed"
+            a.informativeText = "Safari Sidekick has Screen Recording permission."
+            a.runModal()
+            return
+        }
+        CGRequestScreenCaptureAccess()
+        NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture")!)
+    }
+
+    @objc func reportProblem(_ sender: Any?) {
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
+        let os = ProcessInfo.processInfo.operatingSystemVersionString
+        var c = URLComponents(string: "https://github.com/philipvox/safari-mcp/issues/new")!
+        c.queryItems = [
+            URLQueryItem(name: "template", value: "bug_report.md"),
+            URLQueryItem(name: "body", value: "**What happened**\n\n\n**What you expected**\n\n\n**Steps**\n1. \n\n---\nSafari Sidekick \(version), macOS \(os)\n")
+        ]
+        if let url = c.url { NSWorkspace.shared.open(url) }
+    }
+
     @objc func removeKey(_ sender: Any?) {
         let a = NSAlert()
         a.messageText = "Remove the saved API key?"
@@ -270,6 +295,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         let ext = NSMenuItem(title: "Add Toolbar Button to Safari…", action: #selector(showExtension(_:)), keyEquivalent: "")
         ext.target = self
         app.addItem(ext)
+        let shots = NSMenuItem(title: "Allow Screenshots…", action: #selector(allowScreenshots(_:)), keyEquivalent: "")
+        shots.target = self
+        app.addItem(shots)
+        let report = NSMenuItem(title: "Report a Problem…", action: #selector(reportProblem(_:)), keyEquivalent: "")
+        report.target = self
+        app.addItem(report)
         let remove = NSMenuItem(title: "Remove API Key…", action: #selector(removeKey(_:)), keyEquivalent: "")
         remove.target = self
         app.addItem(remove)

@@ -41,6 +41,8 @@ export class Session {
     this.foreground = env.SAFARI_MCP_FOREGROUND === 'auto' ? 'auto' : 'never';
     // An app that hosts the chat asks for the new window to be shown, then takes focus back.
     this.showFor = /^[A-Za-z0-9.-]+$/.test(env.SAFARI_MCP_SHOW_FOR || '') ? env.SAFARI_MCP_SHOW_FOR : '';
+    // The app hosting this server, named in messages about macOS permissions.
+    this.hostApp = String(env.SAFARI_MCP_HOST_APP || '').slice(0, 60);
     this.job = 0;
   }
 
@@ -398,8 +400,11 @@ export class Session {
       buf = readFileSync(file);
     } catch (e) {
       throw new ToolError(
-        'Could not capture the Safari window. macOS needs Screen Recording permission for the app running this ' +
-        '(System Settings > Privacy & Security > Screen & System Audio Recording). Grant it, restart that app, and try again. ' +
+        (this.hostApp
+          ? `Could not capture the Safari window, because ${this.hostApp} does not have Screen Recording permission yet. ` +
+            `Tell the user to choose "Allow Screenshots…" from the ${this.hostApp} menu, switch ${this.hostApp} on in the list that opens, and quit and reopen ${this.hostApp}. `
+          : 'Could not capture the Safari window. macOS needs Screen Recording permission for the app running this ' +
+            '(System Settings > Privacy & Security > Screen & System Audio Recording). Grant it, restart that app, and try again. ') +
         'read_page, find and get_page_text work without it.' + (e.stderr ? ` (${e.stderr.trim()})` : '')
       );
     } finally {

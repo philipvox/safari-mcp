@@ -11,7 +11,7 @@ import { agentLoop } from '../src/agent.js';
 import { explain } from '../src/osa.js';
 import { RUNTIME_SOURCE } from '../src/runtime.js';
 import { planReveal } from '../src/safari.js';
-import { mapClaudeEvent, describeTool, startChat, profileDir, withClaudePath, withPage } from '../src/chat.js';
+import { mapClaudeEvent, describeTool, startChat, profileDir, withClaudePath, withPage, newerVersion, friendlyError } from '../src/chat.js';
 
 const AsyncFunction = (async () => {}).constructor;
 const evalRepl = (code) => new AsyncFunction(replBody(code))();
@@ -272,7 +272,8 @@ test('chat: Claude Code stream events become page events', () => {
   // Without partial deltas, whole text blocks are forwarded.
   assert.deepEqual(feed({ type: 'assistant', message: { content: [{ type: 'text', text: 'Whole' }] } }), [{ type: 'break' }, { type: 'text', text: 'Whole' }]);
   assert.deepEqual(feed({ type: 'result', is_error: false, result: 'x' }), [{ type: 'done', ok: true, error: '' }]);
-  assert.deepEqual(feed({ type: 'result', is_error: true, result: 'Not logged in' }), [{ type: 'done', ok: false, error: 'Not logged in' }]);
+  assert.deepEqual(feed({ type: 'result', is_error: true, result: 'Something else failed' }), [{ type: 'done', ok: false, error: 'Something else failed' }]);
+  assert.match(feed({ type: 'result', is_error: true, result: 'Not logged in' })[0].error, /claude auth login/);
 });
 
 test('chat server only answers this machine with the right token', { skip: process.platform !== 'darwin' ? 'macOS only' : false }, async () => {
@@ -378,4 +379,24 @@ test('chat server: the sidebar can poll for events and load the script without t
   } finally {
     await chat.close();
   }
+});
+
+test('chat: release versions compare as numbers', () => {
+  assert.equal(newerVersion('v0.10.0', '0.9.3'), true);
+  assert.equal(newerVersion('v0.7.0', '0.7.0'), false);
+  assert.equal(newerVersion('v0.6.9', '0.7.0'), false);
+  assert.equal(newerVersion('1.0.0-beta', '0.9.0'), true);
+  assert.equal(newerVersion('', '0.1.0'), false);
+});
+
+test('chat: Claude Code errors become plain instructions, shown once', () => {
+  assert.match(friendlyError('Invalid API key · Fix external API key', { app: true }), /Remove API Key/);
+  assert.match(friendlyError('Invalid API key', { app: false }), /ANTHROPIC_API_KEY/);
+  assert.match(friendlyError('Not logged in · Please run /login', { app: true }), /Sign in/);
+  assert.equal(friendlyError('Claude usage limit reached. Resets 5pm'), 'Claude usage limit reached. Resets 5pm');
+  const state = { tools: {}, app: true };
+  const synthetic = { type: 'assistant', message: { model: '<synthetic>', content: [{ type: 'text', text: 'Invalid API key' }] } };
+  assert.deepEqual(mapClaudeEvent(synthetic, state), []);
+  const done = mapClaudeEvent({ type: 'result', is_error: true, result: 'Invalid API key · Fix external API key' }, state);
+  assert.match(done[0].error, /Remove API Key/);
 });

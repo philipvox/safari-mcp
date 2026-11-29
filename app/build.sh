@@ -46,8 +46,12 @@ cp src/chat-ui.js "$EXT/Contents/Resources/ui.js"
 sed -i '' "s/__VERSION__/$VERSION/g" "$EXT/Contents/Resources/manifest.json"
 
 cp "$NODE" "$APP/Contents/Helpers/node"
+# Node's licence must travel with it. Official builds keep it next to bin/.
+NODE_LICENSE="$(dirname "$(dirname "$NODE")")/LICENSE"
+[ -f "$NODE_LICENSE" ] || { echo "Node's LICENSE was not found next to $NODE. Use an official Node build." >&2; exit 1; }
+cp "$NODE_LICENSE" "$APP/Contents/Resources/node-LICENSE"
 chmod 755 "$APP/Contents/Helpers/node"
-cp -R bin src package.json LICENSE "$APP/Contents/Resources/engine/"
+cp -R bin src package.json LICENSE THIRD_PARTY_NOTICES.md "$APP/Contents/Resources/engine/"
 sed -e "s/__VERSION__/$VERSION/g" -e "s/__APPGROUP__/$APPGROUP/g" app/Info.plist > "$APP/Contents/Info.plist"
 sed "s/__APPGROUP__/$APPGROUP/g" app/app.entitlements > build/app.entitlements
 sed "s/__APPGROUP__/$APPGROUP/g" app/extension/extension.entitlements > build/extension.entitlements

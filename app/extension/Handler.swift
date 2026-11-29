@@ -55,12 +55,15 @@ enum Relay {
         URLSession.shared.dataTask(with: r) { _, resp, _ in done((resp as? HTTPURLResponse)?.statusCode == 200) }.resume()
     }
 
-    // Finds the running app, or starts it in the background and waits up to 20 seconds.
-    static func withServer(_ done: @escaping (Server?) -> Void) {
+    // Finds the running app, or (when launch is true) starts it in the background and waits up to
+    // 20 seconds. Background polling passes launch: false, so quitting the app keeps it quit.
+    static func withServer(launch: Bool, _ done: @escaping (Server?) -> Void) {
         if let s = server() {
-            alive(s) { ok in ok ? done(s) : start(done) }
-        } else {
+            alive(s) { ok in ok ? done(s) : (launch ? start(done) : done(nil)) }
+        } else if launch {
             start(done)
+        } else {
+            done(nil)
         }
     }
 
@@ -86,9 +89,12 @@ enum Relay {
     static func request(_ m: [String: Any], reply: @escaping ([String: Any]) -> Void) {
         guard let path = m["path"] as? String, path.hasPrefix("/api/") else { return reply(["error": "Bad request."]) }
         let method = (m["method"] as? String) == "POST" ? "POST" : "GET"
-        withServer { s in
+        let launch = m["launch"] as? Bool ?? true
+        withServer(launch: launch) { s in
             guard let s, let url = URL(string: "http://127.0.0.1:\(s.port)\(path)") else {
-                return reply(["error": "Safari Sidekick did not start. Open it from your Applications folder."])
+                return reply(launch
+                    ? ["error": "Safari Sidekick did not start. Open it from your Applications folder.", "code": "NOT_RUNNING"]
+                    : ["error": "Safari Sidekick is not running.", "code": "NOT_RUNNING"])
             }
             var r = URLRequest(url: url)
             r.httpMethod = method

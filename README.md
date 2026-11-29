@@ -25,6 +25,8 @@ Or open it as a panel on the page you are reading. Ask about the page or the tex
 
 Safari Sidekick is a free Mac app for Macs with Apple silicon and macOS 13 or newer. It needs a Claude account (Pro or Max) or an Anthropic API key. It is an independent project, not made or endorsed by Anthropic or Apple.
 
+**It is in beta.** It works day to day, but it has had few users so far. If something goes wrong, choose **Report a Problem…** from the Safari Sidekick menu, or [open an issue](https://github.com/philipvox/safari-mcp/issues). Changes are listed in the [changelog](CHANGELOG.md).
+
 ## Install
 
 [Download Safari Sidekick](https://github.com/philipvox/safari-mcp/releases/latest/download/Safari-Sidekick.zip), open the zip, and drag the app to your Applications folder. The app is signed and notarized by Apple.
@@ -68,11 +70,14 @@ The app walks you through setup in its own window. It takes about five minutes.
 
 After that, type what you want done. Safari opens beside the app and Claude works in it.
 
+Screenshots are optional. Claude can read and use pages without them, but to let it see a page as an image, choose **Allow Screenshots…** from the Safari Sidekick menu and switch Safari Sidekick on in the list that opens.
+
 ## Your account and your data
 
 - **Claude plan:** what you ask uses your plan's normal limits. Sign-in happens on Anthropic's own page, and the app never sees your password.
 - **API key:** billed by Anthropic per use. The key stays in your keychain.
-- **Your browsing:** Claude works in its own Safari window, or in the tab you opened the panel on, and never touches your other tabs. The pages it reads are sent to Claude as part of your conversation. It asks before it submits a form, sends a message, buys or deletes anything.
+- **Your browsing:** Claude works in its own Safari window, or in the tab you opened the panel on, and never touches your other tabs. The pages it reads are sent to Claude as part of your conversation.
+- **Updates:** when it starts, the app asks GitHub whether a newer version exists, and shows a line in the window if so. Nothing about you is sent. It asks before it submits a form, sends a message, buys or deletes anything.
 
 ## Ask about the page you are on
 
@@ -312,4 +317,4 @@ How the pieces fit:
 
 ## Licence
 
-MIT
+MIT. See [LICENSE](LICENSE). The Mac app also contains Node.js, under its own MIT licence; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Claude Code is not included: the app downloads it from Anthropic, under Anthropic's terms.

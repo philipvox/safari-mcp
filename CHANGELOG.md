@@ -1,0 +1,30 @@
+# Changelog
+
+## 0.7.0 (beta)
+
+- Stop now says "Stopped." instead of reporting an error.
+- Errors from Claude Code, such as a rejected API key or a signed-out account, are shown once, in plain words, with what to do.
+- New Allow Screenshots menu item. When a screenshot fails, Claude names the app and the menu item.
+- New Report a Problem menu item, which opens a GitHub issue with the app and macOS versions filled in.
+- The app tells you when a newer version is out.
+- If you quit the app while a Safari panel is open, the panel no longer starts it again in the background. Hidden panels stop checking for news.
+- The app now ships with Node's licence, and the repository lists third-party notices.
+
+## 0.6.0
+
+- A Safari panel: click the toolbar button on any page to ask about it. The page and any highlighted text go with your message.
+- Claude can act in the tab the panel is on, without touching your other tabs.
+- Add current page in the app's window.
+
+## 0.5.0
+
+- Safari toolbar button that opens the app.
+- Download page and Homebrew install.
+
+## 0.4.1
+
+- The Mac app, renamed Safari Sidekick.
+
+## 0.4.0
+
+- First Mac app release, with setup inside the window: install Claude Code, sign in or use an API key, and the Safari setting.

@@ -25,9 +25,11 @@
   browser.runtime.onMessage.addListener((msg) => {
     if (!msg) return;
     if (msg.type === 'collect') return Promise.resolve(collect());
-    if (msg.type === 'close') { host.style.display = 'none'; return Promise.resolve(true); }
+    if (msg.type === 'close') { show(false); return Promise.resolve(true); }
   });
-  window.__sidekickPanel = {
-    toggle() { host.style.display = host.style.display === 'none' ? '' : 'none'; }
+  const show = (on) => {
+    host.style.display = on ? '' : 'none';
+    try { frame.contentWindow.postMessage({ sidekick: on ? 'shown' : 'hidden' }, '*'); } catch (e) {}
   };
+  window.__sidekickPanel = { toggle() { show(host.style.display === 'none'); } };
 })();

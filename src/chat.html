@@ -81,6 +81,8 @@
   body.sidebar #empty h2 { font-size: 22px; }
   #send { background: var(--accent); border-color: transparent; color: var(--accent-text); }
   #send:hover { background: var(--accent-hover); }
+  #update { font-size: 13px; color: var(--muted); padding: 0 16px 8px; }
+  #update a { color: var(--link); }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -93,6 +95,8 @@
     <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>
   </button>
 </header>
+
+<div id="update" hidden>A new version, <span id="update-version"></span>, is available. <a id="update-link" target="_blank" rel="noopener noreferrer">Download it</a></div>
 
 <div id="gate" hidden>
   <h2 id="gate-title"></h2>

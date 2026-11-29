@@ -1,6 +1,6 @@
 {
   "name": "safari-mcp",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Let Claude (or any MCP client) drive your real Safari: navigate, read, click, type, screenshot. An MCP server and CLI for macOS with no dependencies.",
   "type": "module",
   "bin": {
@@ -10,7 +10,8 @@
     "bin",
     "src",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.md"
   ],
   "scripts": {
     "test": "node --test test/unit.test.js",
@@ -35,5 +36,6 @@
     "type": "git",
     "url": "git+https://github.com/philipvox/safari-mcp.git"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "author": "Philip Glenn"
 }

@@ -13,6 +13,17 @@ import { osa, run } from './osa.js';
 import { Session } from './session.js';
 import * as safari from './safari.js';
 
+const VERSION = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
+const RELEASES = 'https://api.github.com/repos/philipvox/safari-mcp/releases/latest';
+
+// True when version a (like "v0.7.1") is newer than b (like "0.7.0").
+export function newerVersion(a, b) {
+  const p = (v) => String(v || '').replace(/^v/, '').split(/[.-]/).slice(0, 3).map((x) => parseInt(x, 10) || 0);
+  const [x, y] = [p(a), p(b)];
+  for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] > y[i];
+  return false;
+}
+
 const BIN = fileURLToPath(new URL('../bin/safari-mcp.js', import.meta.url));
 const PAGE = fileURLToPath(new URL('./chat.html', import.meta.url));
 const UI = fileURLToPath(new URL('./chat-ui.js', import.meta.url));
@@ -100,6 +111,21 @@ export function describeTool(name, input = {}) {
   }
 }
 
+// Claude Code's own error messages are written for its command line. These say what to do in the chat.
+export function friendlyError(text, { app = false } = {}) {
+  const t = String(text || '');
+  if (/invalid (x-)?api.?key|authentication_error|Fix external API key/i.test(t)) {
+    return app
+      ? 'Anthropic did not accept the API key. Choose Remove API Key… from the Safari Sidekick menu, then add a working key or sign in with your Claude account.'
+      : 'Anthropic did not accept the API key in ANTHROPIC_API_KEY. Check it, or unset it to use your Claude sign-in.';
+  }
+  if (/credit balance is too low/i.test(t)) return 'Your Anthropic account has no API credit left. Add credit in the Anthropic Console, or sign in with your Claude plan instead.';
+  if (/not logged in|run \/login|oauth token has expired|token has expired/i.test(t)) {
+    return app ? 'Claude Code is signed out. Quit and reopen Safari Sidekick, then choose Sign in.' : 'Claude Code is signed out. Run `claude auth login`, then try again.';
+  }
+  return t;
+}
+
 // Turns one line of Claude Code's stream-json output into events for the chat page.
 // `state` carries the session id and which tool calls are open.
 export function mapClaudeEvent(m, state) {
@@ -116,6 +142,8 @@ export function mapClaudeEvent(m, state) {
       state.streamed = true;
     }
   } else if (m.type === 'assistant' && m.message && Array.isArray(m.message.content)) {
+    // Claude Code reports some errors as a made-up assistant message. The error is shown once, from the result.
+    if (m.message.model === '<synthetic>') return out;
     for (const b of m.message.content) {
       if (b.type === 'tool_use') {
         state.tools[b.id] = true;
@@ -138,7 +166,7 @@ export function mapClaudeEvent(m, state) {
       out.push({ type: 'tool_done', id: b.tool_use_id, ok: !b.is_error, note });
     }
   } else if (m.type === 'result') {
-    out.push({ type: 'done', ok: !m.is_error, error: m.is_error ? short(m.result || m.subtype || 'The run failed.', 400) : '' });
+    out.push({ type: 'done', ok: !m.is_error, error: m.is_error ? short(friendlyError(m.result || m.subtype || 'The run failed.', { app: !!state.app }), 400) : '' });
   }
   return out;
 }
@@ -237,7 +265,7 @@ export async function startChat({ port = 0, open = true, model, profile, app = f
     SAFARI_MCP_WINDOW_POS: `${chatWidth},30`,
     SAFARI_MCP_WINDOW_SIZE: process.env.SAFARI_MCP_WINDOW_SIZE || `${Math.max(700, Math.min(1280, sw - chatWidth))}x${Math.max(500, Math.min(900, sh - 10))}`
   };
-  const state = { sessionId: null, tools: {}, streamed: false, pageSent: '' };
+  const state = { sessionId: null, tools: {}, streamed: false, pageSent: '', app };
   let child = null, busy = false;
 
   // ----- setup steps for the app -----
@@ -265,6 +293,15 @@ export async function startChat({ port = 0, open = true, model, profile, app = f
   }
   // Can this program run a script in a Safari page? Opens one blank window behind the others to find out.
   let safariOk = !app, probe = null;
+
+  // The app asks GitHub once per launch whether a newer release exists. Nothing about the user is sent.
+  let update = null;
+  if (app) {
+    fetch(RELEASES, { headers: { 'user-agent': 'safari-sidekick', accept: 'application/vnd.github+json' }, signal: AbortSignal.timeout(10000) })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => { if (j && newerVersion(j.tag_name, VERSION)) update = { version: String(j.tag_name).replace(/^v/, ''), url: 'https://philipvox.github.io/safari-mcp/' }; })
+      .catch(() => {});
+  }
   let checking = null;
   const safariCheck = () => checking || (checking = safariProbe().finally(() => { checking = null; }));
   async function safariProbe() {
@@ -373,9 +410,11 @@ export async function startChat({ port = 0, open = true, model, profile, app = f
     });
     child.stderr.on('data', (d) => { errText = (errText + d).slice(-600); });
     child.on('error', (e) => finish({ type: 'done', ok: false, error: e.code === 'ENOENT' ? 'Claude Code is not installed. Install it from https://claude.com/claude-code and sign in.' : e.message }));
+    const me = child;
     child.on('close', (code, signal) => {
-      if (signal) finish({ type: 'done', ok: false, stopped: true, error: '' });
-      else finish({ type: 'done', ok: code === 0, error: code === 0 ? '' : short(errText || `Claude Code exited with code ${code}.`, 400) });
+      // Claude Code catches the stop signal and exits with a code, so remember that we asked it to stop.
+      if (signal || me.stopRequested) finish({ type: 'done', ok: false, stopped: true, error: '' });
+      else finish({ type: 'done', ok: code === 0, error: code === 0 ? '' : short(friendlyError(errText || `Claude Code exited with code ${code}.`, { app }), 400) });
     });
   }
 
@@ -409,7 +448,7 @@ export async function startChat({ port = 0, open = true, model, profile, app = f
         });
         return res.end(readFileSync(PAGE, 'utf8'));
       }
-      if (req.method === 'GET' && url.pathname === '/api/status') return json(res, 200, { ...(await claudeStatus(env)), profile: profile || '', busy, app, installing, installError, safariOk });
+      if (req.method === 'GET' && url.pathname === '/api/status') return json(res, 200, { ...(await claudeStatus(env)), profile: profile || '', busy, app, installing, installError, safariOk, update, version: VERSION });
       if (req.method === 'GET' && url.pathname === '/api/front-page') {
         const t = await frontPage();
         return t ? json(res, 200, { title: t.title, url: t.url }) : json(res, 404, { error: 'There is no web page open in Safari to add.' });
@@ -443,11 +482,11 @@ export async function startChat({ port = 0, open = true, model, profile, app = f
         return json(res, 200, { ok: true });
       }
       if (url.pathname === '/api/stop') {
-        if (child) child.kill('SIGTERM');
+        if (child) { child.stopRequested = true; child.kill('SIGTERM'); }
         return json(res, 200, { ok: true });
       }
       if (url.pathname === '/api/new') {
-        if (child) child.kill('SIGTERM');
+        if (child) { child.stopRequested = true; child.kill('SIGTERM'); }
         state.sessionId = null;
         state.pageSent = '';
         backlog.length = 0;
@@ -484,7 +523,7 @@ export async function startChat({ port = 0, open = true, model, profile, app = f
     env.SAFARI_MCP_KEEP_FRONT = String(chatWindow);
   }
   const close = () => new Promise((resolve) => {
-    if (child) child.kill('SIGTERM');
+    if (child) { child.stopRequested = true; child.kill('SIGTERM'); }
     if (loginChild) loginChild.kill('SIGTERM');
     if (probe && probe.state.windowId && !safariOk) probe.closeTab(probe.state.tabs[0].id).catch(() => {});
     for (const res of clients) res.end();
