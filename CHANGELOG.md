@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.1 (beta)
+
+- The sign-in step is now "Use your Claude Code sign-in", and says plainly that you sign in to Anthropic's own Claude Code, with your own account, for your own use.
+- The README and download page explain how accounts work: your own plan for ordinary personal use, and an API key for heavier or automated use, with a link to Anthropic's rules.
+
 ## 0.7.0 (beta)
 
 - Stop now says "Stopped." instead of reporting an error.

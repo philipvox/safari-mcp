@@ -1,6 +1,6 @@
 {
   "name": "safari-mcp",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "description": "Let Claude (or any MCP client) drive your real Safari: navigate, read, click, type, screenshot. An MCP server and CLI for macOS with no dependencies.",
   "type": "module",
   "bin": {

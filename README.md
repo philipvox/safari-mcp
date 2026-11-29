@@ -56,13 +56,13 @@ The app walks you through setup in its own window. It takes about five minutes.
     <td width="50%" valign="top">
       <picture>
         <source srcset="docs/setup-signin-dark.png" media="(prefers-color-scheme: dark)">
-        <img src="docs/setup-signin-light.png" alt="The Sign in to Claude screen, with a Sign in button and a Use an API key instead button.">
+        <img src="docs/setup-signin-light.png" alt="The Use your Claude Code sign-in screen, with a Sign in to Claude Code button and a Use an API key instead button.">
       </picture>
     </td>
   </tr>
   <tr>
     <td valign="top">1. Install Claude Code, Anthropic's free program that the app talks to Claude through. One button, no password.</td>
-    <td valign="top">2. Sign in to Claude in your browser, or paste an Anthropic API key. A key is kept in your Mac's keychain.</td>
+    <td valign="top">2. Sign in to Claude Code with your own Claude account, on Anthropic's page in your browser. Or paste an Anthropic API key, which is kept in your Mac's keychain.</td>
   </tr>
 </table>
 
@@ -74,8 +74,8 @@ Screenshots are optional. Claude can read and use pages without them, but to let
 
 ## Your account and your data
 
-- **Claude plan:** what you ask uses your plan's normal limits. Sign-in happens on Anthropic's own page, and the app never sees your password.
-- **API key:** billed by Anthropic per use. The key stays in your keychain.
+- **Claude plan:** you sign in to Anthropic's own Claude Code, on your Mac, with your own account. Safari Sidekick runs that Claude Code for you and never sees your password or sign-in token. What you ask uses your plan's normal limits, which Anthropic sets for ordinary personal use. Each person signs in with their own account: do not share one sign-in between people.
+- **API key:** for heavier or automated use, use an Anthropic API key. That is Anthropic's supported route for apps and scripts. Usage is billed by Anthropic, and the key stays in your keychain.
 - **Your browsing:** Claude works in its own Safari window, or in the tab you opened the panel on, and never touches your other tabs. The pages it reads are sent to Claude as part of your conversation.
 - **Updates:** when it starts, the app asks GitHub whether a newer version exists, and shows a line in the window if so. Nothing about you is sent. It asks before it submits a form, sends a message, buys or deletes anything.
 
@@ -159,7 +159,7 @@ The chat runs on your Claude account through Claude Code:
 - To bill an API key instead, set `ANTHROPIC_API_KEY` before starting the chat.
 - To give the chat its own sign-in, separate from the one Claude Code uses, start it with `--profile <name>`. A new profile starts signed out, so this is also how to use a second Claude account or to try the sign-in flow without signing out of Claude Code. Profiles are kept in `~/Library/Application Support/safari-mcp/profiles`.
 
-A separate tool like this one cannot sign in to claude.ai directly, the way Anthropic's own extension does. Going through Claude Code is the supported way to use a subscription, and it means this project never sees or stores your credentials.
+This project never signs in to claude.ai itself, and never sees or stores your credentials. It runs the official Claude Code on your Mac, signed in with your own account. Anthropic's rules for Claude Code allow you to sign in to Claude Code with your own subscription, and do not allow developers to offer Claude login in their own apps or route other people's requests through plan credentials. Use your plan for your own ordinary use, and an API key for anything heavier or shared. See Anthropic's [Claude Code legal and compliance page](https://code.claude.com/docs/en/legal-and-compliance) for the current wording.
 
 In chat, Claude can use only the browser tools. It has no access to your files or shell, and none of your personal Claude Code settings, hooks or memory are loaded. It is told to ask before submitting forms, sending messages, buying or deleting anything.
 

@@ -121,7 +121,7 @@ export function friendlyError(text, { app = false } = {}) {
   }
   if (/credit balance is too low/i.test(t)) return 'Your Anthropic account has no API credit left. Add credit in the Anthropic Console, or sign in with your Claude plan instead.';
   if (/not logged in|run \/login|oauth token has expired|token has expired/i.test(t)) {
-    return app ? 'Claude Code is signed out. Quit and reopen Safari Sidekick, then choose Sign in.' : 'Claude Code is signed out. Run `claude auth login`, then try again.';
+    return app ? 'Claude Code is signed out. Quit and reopen Safari Sidekick, then choose Sign in to Claude Code.' : 'Claude Code is signed out. Run `claude auth login`, then try again.';
   }
   return t;
 }

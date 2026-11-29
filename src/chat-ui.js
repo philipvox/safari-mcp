@@ -134,10 +134,10 @@
       o.title = 'Claude Code is needed';
       o.text = 'This chat uses Claude Code for your Claude account. Install it from claude.com/claude-code, then reload this page.';
     } else if (mode === 'signin') {
-      o.title = 'Sign in to Claude';
-      o.text = pressed ? (s.app ? 'Finish signing in in your browser. This window will continue on its own.' : 'Finish signing in in the Terminal window that just opened. This page will continue on its own.')
-        : 'This chat runs on your Claude account through Claude Code. Signing in opens the Claude sign-in page.';
-      o.button = pressed ? 'Open the sign-in page again' : 'Sign in';
+      o.title = 'Use your Claude Code sign-in';
+      o.text = pressed ? (s.app ? 'Finish signing in to Claude Code in your browser. This window will continue on its own.' : 'Finish signing in to Claude Code in the Terminal window that just opened. This page will continue on its own.')
+        : 'This app works through Claude Code, Anthropic\'s own program, on your Mac. Sign in to Claude Code with your own Claude account, for your own use, on Anthropic\'s sign-in page. This app never sees your password.';
+      o.button = pressed ? 'Open the sign-in page again' : 'Sign in to Claude Code';
       if (s.app && bridge) o.alt = 'Use an API key instead';
       else if (sidebar) o.small = '';
       else o.small = 'Using an API key instead? Quit this chat, set ANTHROPIC_API_KEY, and start it again.';
