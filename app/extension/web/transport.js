@@ -2,7 +2,19 @@
 // events are fetched by polling, since the panel cannot hold a connection to the app open.
 (() => {
   const tabId = Number((location.hash.match(/tab=(\d+)/) || [])[1]);
-  const relay = (msg) => browser.runtime.sendMessage({ type: 'native', msg });
+  // Gives up after a while, so the panel can say what is wrong instead of waiting forever.
+  const within = (p, ms, what) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error(what)), ms))]);
+  // Talk to the extension's native half directly; fall back to going through the background script.
+  const relay = async (msg) => {
+    const ms = msg.launch === false ? 8000 : 30000;
+    const late = 'Safari Sidekick did not answer. Open it from your Applications folder, then close and reopen this panel.';
+    try {
+      if (browser.runtime.sendNativeMessage) return await within(browser.runtime.sendNativeMessage('com.philipglenn.safarisidekick', msg), ms, late);
+    } catch (e) {
+      if (String(e && e.message) === late) throw e;
+    }
+    return within(browser.runtime.sendMessage({ type: 'native', msg }), ms, late);
+  };
   async function api(path, body, { launch = true } = {}) {
     const r = await relay({ action: 'api', method: body === undefined ? 'GET' : 'POST', path, body, launch });
     if (!r) throw new Error('Safari Sidekick did not answer.');

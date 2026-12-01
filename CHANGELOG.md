@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.3 (beta)
+
+- Setup: if the first Safari check is slow because macOS is still asking whether Safari Sidekick may control Safari, the app now says so, and that the message can be hidden behind other windows. It used to blame a page dialog.
+
 ## 0.7.2 (beta)
 
 - While Claude acts on a page, a "Claude is working here" bar shows at the top of it, with a glow around the page. Its Stop button stops Claude at the next step. The bar is never part of what Claude reads, clicks or screenshots, and it leaves when Claude finishes. Turn it off with `SAFARI_MCP_INDICATOR=0`.

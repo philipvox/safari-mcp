@@ -117,6 +117,7 @@
   var gateKey = '', gateMode = '', gateCode = '', polling = null, inFlight = false, pressed = false;
   function poll(ms) { if (polling) clearInterval(polling); polling = setInterval(checkStatus, ms); }
   function gate(mode, s, check) {
+    $('connecting').hidden = true;
     var key = [mode, s.installing, s.installError, check && check.code, pressed].join('|');
     $('gate').hidden = false; log.hidden = true; $('form').hidden = true; $('new').hidden = true;
     $('account').textContent = s.profile ? 'profile ' + s.profile : '';
@@ -174,6 +175,7 @@
     if (mode !== 'signin') $('keybox').hidden = true;
   }
   function ready(s) {
+    $('connecting').hidden = true;
     if (polling) { clearInterval(polling); polling = null; }
     var was = !$('gate').hidden;
     $('gate').hidden = true; log.hidden = false; $('form').hidden = false; $('new').hidden = false;
@@ -186,6 +188,16 @@
     if (s.update) { $('update-version').textContent = s.update.version; $('update-link').href = s.update.url; $('update').hidden = false; }
     if (was) input.focus();
     return true;
+  }
+  function unreachable(e) {
+    $('connecting').hidden = true;
+    $('gate').hidden = false; log.hidden = true; $('form').hidden = true; $('new').hidden = true;
+    gateKey = 'unreachable'; gateMode = 'unreachable';
+    $('gate-title').textContent = 'Can\'t reach Safari Sidekick';
+    $('gate-text').textContent = (e && e.message) || 'The app did not answer.';
+    $('gate-steps').hidden = true; $('gate-small').hidden = true; $('gate-alt-row').hidden = true;
+    $('signin').textContent = 'Open Safari Sidekick'; $('signin').hidden = false; $('signin').disabled = false;
+    if (!polling) poll(4000);
   }
   function checkStatus() {
     if (inFlight) return Promise.resolve(false);
@@ -203,7 +215,11 @@
         });
       }
       return ready(s);
-    }).catch(function () { return false; }).then(function (r) { inFlight = false; return r; });
+    }).catch(function (e) {
+      // The sidebar cannot reach the app: say so, instead of leaving an empty panel.
+      if (sidebar) unreachable(e);
+      return false;
+    }).then(function (r) { inFlight = false; return r; });
   }
   $('signin').addEventListener('click', function () {
     var fail = function (e) { $('gate-text').textContent = e.message; };
