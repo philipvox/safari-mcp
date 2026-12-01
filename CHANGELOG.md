@@ -2,6 +2,9 @@
 
 ## 0.7.3 (beta)
 
+- The Safari panel could stay blank: its requests were dropped before reaching the app. It now talks to the app directly, shows "Connecting" while it waits, and says what is wrong if the app does not answer.
+- A tidier header in the panel and the app: the plan sits under the name, and New chat and Close are matching icon buttons.
+- Local builds no longer take over Safari's toolbar button from the installed app.
 - Setup: if the first Safari check is slow because macOS is still asking whether Safari Sidekick may control Safari, the app now says so, and that the message can be hidden behind other windows. It used to blame a page dialog.
 
 ## 0.7.2 (beta)

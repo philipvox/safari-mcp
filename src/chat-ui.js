@@ -180,8 +180,8 @@
     var was = !$('gate').hidden;
     $('gate').hidden = true; log.hidden = false; $('form').hidden = false; $('new').hidden = false;
     gateKey = ''; pressed = false;
-    var bits = [s.method || 'Signed in'];
-    if (s.plan) bits.push(s.plan.charAt(0).toUpperCase() + s.plan.slice(1) + ' plan');
+    // Short, so it fits under the name: "Max plan", "API key", or "Claude account".
+    var bits = [s.viaKey ? 'API key' : s.plan ? s.plan.charAt(0).toUpperCase() + s.plan.slice(1) + ' plan' : 'Claude account'];
     if (s.profile) bits.push('profile ' + s.profile);
     $('account').textContent = bits.join(', ');
     $('account').title = s.account || '';
