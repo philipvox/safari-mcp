@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.4 (beta)
+
+- The panel's close button works. Closing, and reading the page you are on, now go straight between the panel and the page, instead of through the part of the extension that Safari was not passing messages to.
+
 ## 0.7.3 (beta)
 
 - The Safari panel could stay blank: its requests were dropped before reaching the app. It now talks to the app directly, shows "Connecting" while it waits, and says what is wrong if the app does not answer.

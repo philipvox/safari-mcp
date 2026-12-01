@@ -23,10 +23,20 @@
     if (r.status >= 400) throw new Error(j.error || 'Request failed');
     return j;
   }
-  let kick = null, paused = false;
+  let kick = null, paused = false, asked = 0;
+  const waiting = {};
+  // Ask the page the panel sits on for its address, title, selection and text, over the direct line.
+  const askPage = () => new Promise((ok, no) => {
+    const id = ++asked;
+    waiting[id] = ok;
+    window.parent.postMessage({ sidekick: 'context', id }, '*');
+    setTimeout(() => { if (waiting[id]) { delete waiting[id]; no(new Error('This page cannot be read.')); } }, 3000);
+  });
   // The panel's frame tells us when it is hidden, so a hidden panel stops checking for news.
   window.addEventListener('message', (e) => {
     if (e.source !== window.parent || !e.data || typeof e.data.sidekick !== 'string') return;
+    if (e.data.sidekick === 'context-reply') { const done = waiting[e.data.id]; delete waiting[e.data.id]; if (done) done(e.data.ctx); return; }
+    if (e.data.sidekick !== 'shown' && e.data.sidekick !== 'hidden') return;
     paused = e.data.sidekick === 'hidden';
     if (!paused && kick) kick();
   });
@@ -54,12 +64,16 @@
     },
     kick() { if (kick) setTimeout(kick, 150); },
     getContext() {
-      return browser.runtime.sendMessage({ type: 'getContext', tabId }).then((c) => {
+      // The direct line to the page first; the background script as a fallback.
+      return askPage().catch(() => within(browser.runtime.sendMessage({ type: 'getContext', tabId }), 3000, 'This page cannot be read.')).then((c) => {
         if (!c || !c.url) throw new Error('This page cannot be read.');
         return c;
       });
     },
-    close() { browser.runtime.sendMessage({ type: 'closePanel', tabId }); },
+    close() {
+      window.parent.postMessage({ sidekick: 'close' }, '*');
+      try { browser.runtime.sendMessage({ type: 'closePanel', tabId }).catch(() => {}); } catch (e) {}
+    },
     openApp() { relay({ action: 'open' }).catch(() => {}); }
   };
 })();

@@ -32,4 +32,15 @@
     try { frame.contentWindow.postMessage({ sidekick: on ? 'shown' : 'hidden' }, '*'); } catch (e) {}
   };
   window.__sidekickPanel = { toggle() { show(host.style.display === 'none'); } };
+
+  // The direct line from the panel's frame: close it, or read the page for it. Only messages that
+  // really come from our own frame count; the page cannot pose as it.
+  const panelOrigin = new URL(browser.runtime.getURL('')).origin;
+  window.addEventListener('message', (e) => {
+    if (e.source !== frame.contentWindow || !e.data || typeof e.data.sidekick !== 'string') return;
+    if (e.data.sidekick === 'close') show(false);
+    if (e.data.sidekick === 'context') {
+      frame.contentWindow.postMessage({ sidekick: 'context-reply', id: e.data.id, ctx: collect() }, panelOrigin);
+    }
+  });
 })();
