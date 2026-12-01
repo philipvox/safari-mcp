@@ -237,6 +237,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     }
 
     // Only the local chat page loads here. Every other link opens in the default browser.
+    // Test runs only (SIDEKICK_TEST=1): run a script in the page after it loads, to drive the UI.
+    func webView(_ w: WKWebView, didFinish navigation: WKNavigation!) {
+        guard testMode, let js = environment["SIDEKICK_TEST_JS"], !js.isEmpty else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3) { w.evaluateJavaScript(js, completionHandler: nil) }
+    }
+
     func webView(_ w: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
         guard let url = action.request.url else { return decisionHandler(.cancel) }
         if url.host == "127.0.0.1" && url.port == chatURL?.port { return decisionHandler(.allow) }

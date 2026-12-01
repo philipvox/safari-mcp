@@ -150,6 +150,11 @@
       o.text = 'Safari needs permission to let this app read and click pages. You only do this once.';
       o.steps = ['In Safari, open the Safari menu and choose Settings.', 'Click Advanced and tick "Show features for web developers".', 'Click the Developer tab that appears and tick "Allow JavaScript from Apple Events".'];
       o.button = 'Open Safari';
+    } else if (mode === 'safari' && gateCode === 'TIMEOUT') {
+      // The first check waits while macOS asks for permission, so a slow answer looks like a timeout.
+      o.title = 'Waiting for Safari';
+      o.text = 'macOS may be asking whether Safari Sidekick can control Safari. Look for that message, which can be behind other windows, and choose Allow. If there is no message, open Safari, then check again.';
+      o.button = 'Check again';
     } else {
       o.title = 'Safari did not answer';
       o.text = (check && check.message) || 'Something went wrong while checking Safari.';
