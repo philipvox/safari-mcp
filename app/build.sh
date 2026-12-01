@@ -76,4 +76,13 @@ codesign "${OPTS[@]}" --entitlements build/extension.entitlements -s "$SIGN" "$E
 codesign "${OPTS[@]}" --entitlements app/node.entitlements -s "$SIGN" "$APP/Contents/Helpers/node"
 codesign "${OPTS[@]}" --entitlements build/app.entitlements -s "$SIGN" "$APP"
 codesign --verify --deep --strict "$APP"
+# Safari uses whichever copy of the extension macOS registered last. Keep it on the installed app,
+# so a local build (often unsigned) never replaces the working toolbar button.
+INSTALLED="/Applications/$NAME.app"
+if [ -d "$INSTALLED" ]; then
+  LSR=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
+  pluginkit -r "$EXT" 2>/dev/null || true
+  "$LSR" -u "$APP" 2>/dev/null || true
+  pluginkit -a "$INSTALLED/Contents/PlugIns/SidekickExtension.appex" 2>/dev/null || true
+fi
 echo "Built $APP ($VERSION, $ARCH)"
